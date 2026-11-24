@@ -1,0 +1,84 @@
+
+{
+  "apache_setup": {
+    "description": "Install Apache and display EC2 private IP",
+    "commands": [
+      "#!/bin/bash",
+      "apt update -y",
+      "apt install apache2 -y",
+      "myip=$(hostname -I | awk '{print $1}')",
+      "echo \"<h1>Hello from $myip</h1>\" > /var/www/html/index.html",
+      "systemctl start apache2",
+      "systemctl enable apache2"
+    ]
+  },
+  "ebs_create_and_mount": {
+    "description": "Format and mount EBS volume",
+    "commands": [
+      "lsblk",
+      "sudo mkfs -t ext4 /dev/nvme1n1",
+      "sudo mkdir -p /data",
+      "sudo mount /dev/nvme1n1 /data",
+      "df -h",
+      "echo \"hello from 2503-anish\" | sudo tee /data/ebs.txt",
+      "cat /data/ebs.txt",
+      "ls -l /data"
+    ]
+  },
+  "ebs_snapshot_restore": {
+    "description": "Mount restored EBS volume and recover files",
+    "commands": [
+      "lsblk",
+      "sudo mkdir -p /data",
+      "sudo mount /dev/nvme1n1 /data",
+      "df -h",
+      "cat /data/ebs.txt",
+      "ls -l /data"
+    ]
+  },
+  "s3_bucket_policy": {
+    "Version": "2012-10-17",
+    "Statement": [
+      {
+        "Sid": "Statement1",
+        "Effect": "Allow",
+        "Principal": "*",
+        "Action": [
+          "s3:GetObject"
+        ],
+        "Resource": "arn:aws:s3:::20240802503-anish-s3-bucket/*",
+        "Condition": {
+          "StringEquals": {
+            "s3:ExistingObjectTag/access": "public"
+          }
+        }
+      }
+    ]
+  },
+  "efs_instance_1": {
+    "description": "Mount EFS on EC2 Instance 1",
+    "commands": [
+      "sudo apt update",
+      "sudo apt install -y nfs-common",
+      "sudo mkdir -p /mnt/efs",
+      "sudo mount -t nfs4 -o nfsvers=4.1 fs-0c68184ebcee2a49d.efs.us-east-1.amazonaws.com:/ /mnt/efs",
+      "df -h",
+      "ls -l /mnt/efs",
+      "echo \"hello from 2503-anish\" | sudo tee /mnt/efs/anish-test.txt"
+    ]
+  },
+  "efs_instance_2": {
+    "description": "Access shared EFS from EC2 Instance 2",
+    "commands": [
+      "sudo apt update",
+      "sudo apt install -y nfs-common",
+      "sudo mkdir -p /mnt/efs",
+      "sudo mount -t nfs4 -o nfsvers=4.1 fs-0c68184ebcee2a49d.efs.us-east-1.amazonaws.com:/ /mnt/efs",
+      "df -h",
+      "ls -l /mnt/efs",
+      "cat /mnt/efs/anish-test.txt",
+      "sudo touch /mnt/efs/anish-instance2.txt",
+      "ls -l /mnt/efs"
+    ]
+  }
+}
