@@ -99,6 +99,18 @@ ls -l /data
   ]
 }
 
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Sid": "PublicReadOnlyForPublicFolder",
+            "Effect": "Allow",
+            "Principal": "*",
+            "Action": "s3:GetObject",
+            "Resource": "arn:aws:s3:::sujal-s3-practical/Public/*"
+        }
+    ]
+}
 
 5. EFS INSTANCE 1
 -----------------------------
