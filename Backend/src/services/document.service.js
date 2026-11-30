@@ -256,7 +256,7 @@ exports.serialize = (d) => {
     status: d.status,
     error: d.error,
     createdAt: d.createdAt,
-    hasOutput: !!d.outputPath,
+    hasOutput: Boolean(d.outputPath && fs.existsSync(d.outputPath)),
     content: d.content ? safeJson(d.content, null) : null,
     outputPath: d.outputPath,
   };

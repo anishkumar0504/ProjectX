@@ -67,7 +67,7 @@ export const GeneratedReport: React.FC<GeneratedReportProps> = ({
       
     } catch (error) {
       console.error("Download failed:", error);
-      alert(`Failed to download the ${format.toUpperCase()} document. It may not have been generated yet.`);
+      alert(error instanceof Error ? error.message : `Failed to download the ${format.toUpperCase()} document.`);
     }
   };
 

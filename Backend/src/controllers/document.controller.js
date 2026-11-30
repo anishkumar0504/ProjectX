@@ -1,6 +1,5 @@
 const documentService = require("../services/document.service");
 const authService = require("../services/auth.service");
-const fs = require("fs");
 const path = require("path");
 
 // Resolve user: req.user -> Bearer token -> test-only fallback
@@ -82,14 +81,20 @@ exports.download = async (req, res, next) => {
     const baseFilePath = doc.outputPath.replace(/\.(docx|pdf)$/i, "");
     const targetFilePath = path.resolve(`${baseFilePath}.${format}`);
 
-    if (!fs.existsSync(targetFilePath)) {
-      return res.status(404).json({ message: `${format.toUpperCase()} file not found on server` });
-    }
-
     const filename = documentService.getDownloadFilename(doc.meta?.title, format);
 
     res.download(targetFilePath, filename, (err) => {
-      if (err) console.error("Download stream error:", err);
+      if (!err) return;
+      if (res.headersSent) {
+        res.destroy(err);
+        return;
+      }
+      if (err.code === "ENOENT" || err.status === 404) {
+        return res.status(404).json({
+          message: `${format.toUpperCase()} file is unavailable. Generated files are kept for seven days.`,
+        });
+      }
+      next(err);
     });
   } catch (err) {
     next(err);

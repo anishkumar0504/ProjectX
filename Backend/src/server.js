@@ -7,6 +7,7 @@ const fs = require("fs");
 const routes = require("./routes");
 const { errorHandler } = require("./middleware/error.middleware");
 const config = require("./config");
+const { startOutputCleanup } = require("./services/output-cleanup.service");
 console.log("🔑 DEBUG - GEMINI KEY:", process.env.GEMINI_API_KEY ? `LOADED (Starts with: ${process.env.GEMINI_API_KEY.substring(0, 6)}...)` : "NOT FOUND (undefined)");
 
 const app = express();
@@ -279,6 +280,7 @@ app.use(errorHandler);
 
 if (config.nodeEnv !== "test") {
   app.listen(config.port, () => {
+    startOutputCleanup();
     console.log(`🚀 Server running on http://localhost:${config.port}`);
     console.log(`🔐 Auth middleware: ${config.authMiddlewareEnabled ? "ENABLED" : "DISABLED (testing mode)"}`);
   });
