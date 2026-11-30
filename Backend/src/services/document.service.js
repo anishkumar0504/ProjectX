@@ -69,7 +69,7 @@ exports.generate = async ({ userId, body, files }) => {
     prn: parsedMeta.prn.trim(),
     facultyName: parsedMeta.facultyName.trim(),
     title: parsedMeta.title.trim(),
-    subject: parsedMeta?.subject || template.subject || "Cloud Architecture and Services",
+    subject: parsedMeta.subject?.trim() || template.subject || "Cloud Architecture and Services",
     program: parsedMeta?.program || template.defaultMeta?.program || "B.Tech TY (CCSA)",
     school: template.defaultMeta?.school || "School of Computer Science, Engineering and Applications(SCSEA)",
     namePrefix: parsedMeta?.namePrefix || parsedMeta?.prn || "Lab",
@@ -244,19 +244,40 @@ exports.getById = async (id, userId) => {
   return exports.serialize(doc);
 };
 
-exports.serialize = (d) => ({
-  id: d.id,
-  template: d.template ? { slug: d.template.slug, name: d.template.name } : null,
-  meta: safeJson(d.meta, {}),
-  sections: safeJson(d.sections, {}),
-  imageLayout: d.imageLayout,
-  status: d.status,
-  error: d.error,
-  createdAt: d.createdAt,
-  hasOutput: !!d.outputPath,
-  content: d.content ? safeJson(d.content, null) : null,
-  outputPath: d.outputPath,
-});
+exports.serialize = (d) => {
+  const meta = safeJson(d.meta, {});
+  return {
+    id: d.id,
+    template: d.template ? { slug: d.template.slug, name: d.template.name } : null,
+    meta,
+    filename: exports.getDownloadFilename(meta?.title, "docx"),
+    sections: safeJson(d.sections, {}),
+    imageLayout: d.imageLayout,
+    status: d.status,
+    error: d.error,
+    createdAt: d.createdAt,
+    hasOutput: !!d.outputPath,
+    content: d.content ? safeJson(d.content, null) : null,
+    outputPath: d.outputPath,
+  };
+};
+
+exports.getDownloadFilename = (title, format) => {
+  const safeTitle = typeof title === "string"
+    ? title.trim().replace(/[<>:"/\\|?*\x00-\x1f]/g, "_").replace(/^[. ]+|[. ]+$/g, "")
+    : "";
+  // Leave room for the extension and stay within common filesystem byte limits.
+  let stem = "";
+  let bytes = 0;
+  for (const character of safeTitle) {
+    bytes += Buffer.byteLength(character);
+    if (bytes > 240) break;
+    stem += character;
+  }
+  const filename = stem.replace(/[. ]+$/g, "") || "Report";
+  const isReserved = /^(con|prn|aux|nul|com[1-9\u00b9\u00b2\u00b3]|lpt[1-9\u00b9\u00b2\u00b3])(?:\.|$)/i.test(filename);
+  return `${isReserved ? "_" : ""}${filename}.${format}`;
+};
 
 function safeJson(s, fb) {
   try { return s ? JSON.parse(s) : fb; }

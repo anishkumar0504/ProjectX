@@ -42,6 +42,7 @@ export async function fetchTemplates(): Promise<ReportTemplate[]> {
       name: t.name,
       description: t.description,
       category: t.subject || "General",
+      subject: t.subject,
       previewImageUrl: t.previewImageUrl,
         screenshots: t.screenshots ?? [],   // ← ADD THIS LINE
 

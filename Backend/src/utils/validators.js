@@ -17,7 +17,7 @@ exports.generateDocSchema = z.object({
     prn: z.string().min(1),
     facultyName: z.string().optional(),
     title: z.string().min(1),
-    subject: z.string().optional(),
+    subject: z.string().trim().optional(),
     program: z.string().optional(),
     school: z.string().optional(),
     namePrefix: z.string().optional(),

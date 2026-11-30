@@ -17,6 +17,7 @@ export interface ReportTemplate {
   name: string;
   description: string;
   category: string;
+  subject?: string;
   previewImageUrl?: string;
     screenshots?: string[]; // ✅ Add this: Array of image URLs for the carousel/preview
 

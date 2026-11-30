@@ -13,6 +13,7 @@ interface DynamicFormProps {
 }
 
 export const DynamicForm: React.FC<DynamicFormProps> = ({
+  template,
   formData,
   title,
   onTitleChange,
@@ -47,6 +48,20 @@ export const DynamicForm: React.FC<DynamicFormProps> = ({
             value={title}
             onChange={(e) => onTitleChange(e.target.value)}
             placeholder="e.g., Access S3 from Private EC2 Instance using VPC Endpoint"
+            className="w-full px-4 py-3 text-sm rounded-xl bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-black/20 dark:focus:ring-white/20 transition-all"
+          />
+        </div>
+
+        <div className="mt-4">
+          <label htmlFor="report-subject" className="block text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-1.5">
+            Subject
+          </label>
+          <input
+            id="report-subject"
+            type="text"
+            value={formData.subject ?? template.subject ?? ""}
+            onChange={(e) => onFieldChange("subject", e.target.value)}
+            placeholder={template.subject || "Cloud Architecture and Services"}
             className="w-full px-4 py-3 text-sm rounded-xl bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-black/20 dark:focus:ring-white/20 transition-all"
           />
         </div>

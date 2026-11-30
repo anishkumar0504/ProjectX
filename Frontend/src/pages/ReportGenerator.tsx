@@ -17,6 +17,7 @@ import {
   Loader2,
   AlertCircle,
   FileCheck2,
+  FileText,
   Layers,
   Image as ImageIcon,
   User,
@@ -51,10 +52,9 @@ export const ReportGenerator: React.FC = () => {
   } = useReport();
 
   // Generation & API state
-  const [powerMode, setPowerMode] = useState(false);
+  const [powerMode, setPowerMode] = useState(true);
   const [isGenerating, setIsGenerating] = useState(false);
   const [generationPhase, setGenerationPhase] = useState<string>("");
-  const [generationProgress, setGenerationProgress] = useState(0);
   const [generationError, setGenerationError] = useState<string | null>(null);
   const [generatedResponse, setGeneratedResponse] = useState<GeneratedDocumentResponse | null>(null);
 
@@ -134,11 +134,9 @@ export const ReportGenerator: React.FC = () => {
     setIsGenerating(true);
     setGenerationError(null);
     setShowTokenModal(false); // Reset modal state
-    setGenerationProgress(15);
     setGenerationPhase("Preparing payload and assets...");
 
     try {
-      setGenerationProgress(40);
       setGenerationPhase("Uploading to generation engine...");
 
       const sectionsPayload = report.sections.map((s) => ({
@@ -159,6 +157,7 @@ export const ReportGenerator: React.FC = () => {
           prn: report.formData["prn"] || "",
           facultyName: report.formData["facultyName"] || "",
           title: report.title,
+          subject: report.formData.subject?.trim() || undefined,
         },
         sections: JSON.stringify(sectionsPayload),
         imageLayout: "perStep" as const,
@@ -172,7 +171,6 @@ export const ReportGenerator: React.FC = () => {
         allowMissingProof: false,
       };
 
-      setGenerationProgress(70);
       setGenerationPhase("Synthesizing document via ProjectX AI & DocBuilder...");
 
       const screenshotFiles = uploadedScreenshots.map((sc) => ({
@@ -182,7 +180,6 @@ export const ReportGenerator: React.FC = () => {
 
       const res = await generateReport(payload, screenshotFiles, referenceFile, referenceText);
       
-      setGenerationProgress(100);
       setGenerationPhase("Complete!");
       setGeneratedResponse(res.document);
       goToStep(6);
@@ -271,6 +268,25 @@ export const ReportGenerator: React.FC = () => {
 
   const enabledSections = report.sections.filter((s) => s.enabled);
   const totalScreenshotsCount = uploadedScreenshots.length;
+
+  const generationAnimation = (
+    <div className="apple-glass-card rounded-3xl p-8 text-center space-y-4" role="status">
+      <div aria-hidden="true" className="w-12 h-12 rounded-xl bg-black/5 dark:bg-white/10 text-neutral-900 dark:text-white flex items-center justify-center mx-auto motion-safe:animate-pulse">
+        <FileText className="w-6 h-6" />
+      </div>
+      <div>
+        <h3 className="text-base font-semibold text-neutral-900 dark:text-white tracking-tight">
+          Generating your report
+        </h3>
+        <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
+          {generationPhase}
+        </p>
+      </div>
+      <div aria-hidden="true" className="w-full max-w-xs mx-auto h-1.5 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+        <div className="report-generation-track w-1/3 h-full rounded-full bg-black dark:bg-white" />
+      </div>
+    </div>
+  );
 
   return (
     <AppShell
@@ -492,30 +508,7 @@ export const ReportGenerator: React.FC = () => {
               </div>
             )}
 
-            {isGenerating && (
-              <div className="apple-glass rounded-3xl p-8 text-center space-y-4">
-                <div className="w-12 h-12 rounded-full bg-black/5 dark:bg-white/10 text-neutral-900 dark:text-white flex items-center justify-center mx-auto">
-                  <Loader2 className="w-6 h-6 animate-spin" />
-                </div>
-                <div>
-                  <h3 className="text-base font-semibold text-neutral-900 dark:text-white tracking-tight">
-                    Generating report package...
-                  </h3>
-                  <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
-                    {generationPhase}
-                  </p>
-                </div>
-                <div className="w-full bg-black/10 dark:bg-white/10 h-1.5 rounded-full overflow-hidden max-w-md mx-auto">
-                  <div className="bg-black dark:bg-white h-full transition-all duration-300 rounded-full" style={{ width: `${generationProgress}%` }} />
-                </div>
-                <div className="flex justify-center gap-4 text-[11px] text-neutral-500 font-mono">
-                  <span className={generationProgress >= 25 ? "text-neutral-900 dark:text-white font-medium" : ""}>• Structure</span>
-                  <span className={generationProgress >= 50 ? "text-neutral-900 dark:text-white font-medium" : ""}>• Proofs</span>
-                  <span className={generationProgress >= 75 ? "text-neutral-900 dark:text-white font-medium" : ""}>• Layout</span>
-                  <span className={generationProgress >= 95 ? "text-neutral-900 dark:text-white font-medium" : ""}>• Binaries</span>
-                </div>
-              </div>
-            )}
+            {isGenerating && generationAnimation}
 
             {!isGenerating && (
               <div className="apple-glass-card rounded-3xl p-6 sm:p-8 space-y-5">
@@ -588,7 +581,7 @@ export const ReportGenerator: React.FC = () => {
 
         {/* STEP 6: DOWNLOAD DOCX / PDF */}
         {report.currentStep === 6 && (
-          generatedResponse ? (
+          isGenerating ? generationAnimation : generatedResponse ? (
             <GeneratedReport
               response={generatedResponse}
               template={selectedTemplate}
@@ -607,11 +600,8 @@ export const ReportGenerator: React.FC = () => {
               </p>
               <div className="pt-2">
                 <button type="button" onClick={handleGenerate} disabled={isGenerating} className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-black text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-100 text-xs font-semibold transition-all active:scale-[0.98] disabled:opacity-50">
-                  {isGenerating ? (
-                    <><Loader2 className="w-3.5 h-3.5 animate-spin" /><span>Compiling Documentation...</span></>
-                  ) : (
-                    <><Send className="w-3.5 h-3.5" /><span>Compile & Generate Files Now</span></>
-                  )}
+                  <Send className="w-3.5 h-3.5" />
+                  <span>Compile & Generate Files Now</span>
                 </button>
               </div>
             </div>

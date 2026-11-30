@@ -86,10 +86,7 @@ exports.download = async (req, res, next) => {
       return res.status(404).json({ message: `${format.toUpperCase()} file not found on server` });
     }
 
-    let meta = {};
-    try { meta = typeof doc.meta === "string" ? JSON.parse(doc.meta) : doc.meta; } catch {}
-    const safeTitle = (meta.title || "Report").replace(/[^a-z0-9]/gi, "_").substring(0, 30);
-    const filename = `${safeTitle}_${doc.id}.${format}`;
+    const filename = documentService.getDownloadFilename(doc.meta?.title, format);
 
     res.download(targetFilePath, filename, (err) => {
       if (err) console.error("Download stream error:", err);

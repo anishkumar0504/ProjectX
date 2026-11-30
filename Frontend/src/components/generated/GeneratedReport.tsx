@@ -54,8 +54,8 @@ export const GeneratedReport: React.FC<GeneratedReportProps> = ({
       a.href = url;
       
       // ✅ Safely derive the filename with the correct extension
-      const originalFilename = (response as any).filename || `Report_${response.id}`;
-      const cleanName = originalFilename.replace(/\.(docx|pdf)$/i, "");
+      const originalFilename = response.filename || response.meta?.title || report.title || "Report";
+      const cleanName = response.filename ? originalFilename.replace(/\.docx$/i, "") : originalFilename;
       a.download = `${cleanName}.${format}`; 
       
       document.body.appendChild(a);
