@@ -20,10 +20,8 @@ async function removeExpiredOutputs(outputDir = OUTPUT_DIR, now = Date.now()) {
         await fs.unlink(filePath);
         removed++;
       }
-    } catch (error) {
-      if (error.code !== "ENOENT") {
-        console.warn("Could not clean up an expired report file:", error.code || error.message);
-      }
+    } catch {
+      // The file may have been removed by another sweep.
     }
   }
 
@@ -33,10 +31,9 @@ async function removeExpiredOutputs(outputDir = OUTPUT_DIR, now = Date.now()) {
 function startOutputCleanup() {
   async function sweep() {
     try {
-      const removed = await removeExpiredOutputs();
-      if (removed > 0) console.log(`Removed ${removed} expired report file(s).`);
-    } catch (error) {
-      console.error("Could not scan generated reports for cleanup:", error.code || error.message);
+      await removeExpiredOutputs();
+    } catch {
+      // A failed scan does not stop future sweeps.
     } finally {
       setTimeout(sweep, SWEEP_INTERVAL_MS).unref();
     }

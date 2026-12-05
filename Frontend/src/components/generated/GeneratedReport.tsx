@@ -1,6 +1,17 @@
 import React from "react";
-import type { GeneratedReportResponse, ReportState, ReportTemplate } from "../../types/report";
-import { Check, RotateCcw, Edit, FileText, Calendar, FileDown } from "lucide-react";
+import type {
+  GeneratedReportResponse,
+  ReportState,
+  ReportTemplate,
+} from "../../types/report";
+import {
+  Check,
+  RotateCcw,
+  Edit,
+  FileText,
+  Calendar,
+  FileDown,
+} from "lucide-react";
 
 interface GeneratedReportProps {
   response: GeneratedReportResponse;
@@ -20,54 +31,65 @@ export const GeneratedReport: React.FC<GeneratedReportProps> = ({
   const enabledSectionsCount = report.sections.filter((s) => s.enabled).length;
   const totalScreenshots = Object.values(report.screenshots).reduce(
     (acc, list) => acc + list.length,
-    0
+    0,
   );
 
-  // ✅ UPDATED: Now accepts 'docx' or 'pdf' format parameter
-  const handleDownload = async (format: 'docx' | 'pdf') => {
+  const handleDownload = async (format: "docx" | "pdf") => {
     if (!response?.id) return;
 
     try {
       const token = localStorage.getItem("auth_token");
 
       // 1. Fetch the file as a Blob with the requested format
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/documents/${response.id}/download?format=${format}`, {
-        method: "GET",
-        headers: {
-          ...(token && { "Authorization": `Bearer ${token}` })
+      const res = await fetch(
+        `${import.meta.env.VITE_API_URL}/documents/${response.id}/download?format=${format}`,
+        {
+          method: "GET",
+          headers: {
+            ...(token && { Authorization: `Bearer ${token}` }),
+          },
         },
-      });
+      );
 
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.message || errData.error || `Failed to download ${format.toUpperCase()} file`);
+        throw new Error(
+          errData.message ||
+            errData.error ||
+            `Failed to download ${format.toUpperCase()} file`,
+        );
       }
 
       // 2. Convert response to a Blob
       const blob = await res.blob();
-      
+
       // 3. Create a temporary object URL
       const url = window.URL.createObjectURL(blob);
-      
+
       // 4. Create a hidden anchor element to trigger the browser download
       const a = document.createElement("a");
       a.href = url;
-      
+
       // ✅ Safely derive the filename with the correct extension
-      const originalFilename = response.filename || response.meta?.title || report.title || "Report";
-      const cleanName = response.filename ? originalFilename.replace(/\.docx$/i, "") : originalFilename;
-      a.download = `${cleanName}.${format}`; 
-      
+      const originalFilename =
+        response.filename || response.meta?.title || report.title || "Report";
+      const cleanName = response.filename
+        ? originalFilename.replace(/\.docx$/i, "")
+        : originalFilename;
+      a.download = `${cleanName}.${format}`;
+
       document.body.appendChild(a);
       a.click();
-      
+
       // 5. Cleanup
       a.remove();
       window.URL.revokeObjectURL(url);
-      
     } catch (error) {
-      console.error("Download failed:", error);
-      alert(error instanceof Error ? error.message : `Failed to download the ${format.toUpperCase()} document.`);
+      alert(
+        error instanceof Error
+          ? error.message
+          : `Failed to download the ${format.toUpperCase()} document.`,
+      );
     }
   };
 
@@ -82,7 +104,8 @@ export const GeneratedReport: React.FC<GeneratedReportProps> = ({
           Report Generated Successfully
         </h2>
         <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 mt-1 max-w-lg mx-auto">
-          Your document has been rendered to institutional standards and compiled into distribution-ready formats.
+          Your document has been rendered to institutional standards and
+          compiled into distribution-ready formats.
         </p>
 
         {/* Metadata pills */}
@@ -124,7 +147,8 @@ export const GeneratedReport: React.FC<GeneratedReportProps> = ({
                 {report.title}
               </div>
               <div className="text-[7px] text-neutral-500 mt-1">
-                {report.formData["studentName"] || "Student"} • {report.formData["prn"] || ""}
+                {report.formData["studentName"] || "Student"} •{" "}
+                {report.formData["prn"] || ""}
               </div>
             </div>
             <div className="text-[6px] text-neutral-400 border-t border-neutral-200 pt-1 flex justify-between font-mono">
@@ -143,31 +167,39 @@ export const GeneratedReport: React.FC<GeneratedReportProps> = ({
                 {report.title}
               </h3>
               <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
-                Candidate: <strong className="text-neutral-800 dark:text-neutral-200 font-medium">{report.formData["studentName"] || "Student"}</strong> | PRN:{" "}
-                <strong className="text-neutral-800 dark:text-neutral-200 font-medium">{report.formData["prn"] || "—"}</strong>
+                Candidate:{" "}
+                <strong className="text-neutral-800 dark:text-neutral-200 font-medium">
+                  {report.formData["studentName"] || "Student"}
+                </strong>{" "}
+                | PRN:{" "}
+                <strong className="text-neutral-800 dark:text-neutral-200 font-medium">
+                  {report.formData["prn"] || "—"}
+                </strong>
               </p>
             </div>
 
             {/* ✅ UPDATED: Dual Download Buttons (DOCX & PDF) */}
-                        <div className="pt-2 flex flex-col sm:flex-row gap-3 justify-center sm:justify-start">
+            <div className="pt-2 flex flex-col sm:flex-row gap-3 justify-center sm:justify-start">
               {/* Primary Action: DOCX */}
               <button
                 type="button"
-                onClick={() => handleDownload('docx')}
+                onClick={() => handleDownload("docx")}
                 className="flex items-center justify-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-full font-semibold hover:bg-blue-700 transition-all shadow-md shadow-blue-500/20 active:scale-[0.98]"
               >
                 <FileText className="w-4 h-4" />
                 <span>Download Editable .docx</span>
               </button>
-              
+
               {/* Secondary Action: Helpful PDF Guidance */}
               <button
                 type="button"
                 onClick={() => {
                   // 1. Download the DOCX for them automatically
-                  handleDownload('docx');
+                  handleDownload("docx");
                   // 2. Show a helpful, premium-looking toast/alert
-                  alert("💡 Pro Tip for Students:\n\n1. Open the downloaded .docx file in Word or Google Docs.\n2. Review and tweak any details.\n3. Go to File > Download > PDF Document (.pdf).\n\nThis guarantees your professor sees perfect formatting!");
+                  alert(
+                    "💡 Pro Tip for Students:\n\n1. Open the downloaded .docx file in Word or Google Docs.\n2. Review and tweak any details.\n3. Go to File > Download > PDF Document (.pdf).\n\nThis guarantees your professor sees perfect formatting!",
+                  );
                 }}
                 className="flex items-center justify-center gap-2 px-6 py-3 bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700 rounded-full font-semibold hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-all active:scale-[0.98]"
               >

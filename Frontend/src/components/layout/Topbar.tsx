@@ -1,7 +1,14 @@
 import React, { useEffect, useState, useRef } from "react";
-import { 
-  Moon, Sun, LogOut, CreditCard, ChevronDown, User, Plus, 
-  Info, MessageSquare 
+import {
+  Moon,
+  Sun,
+  LogOut,
+  CreditCard,
+  ChevronDown,
+  User,
+  Plus,
+  Info,
+  MessageSquare,
 } from "lucide-react";
 import { UpdatesModal } from "./UpdatesModal"; // Adjust path if needed
 
@@ -27,7 +34,7 @@ export const Topbar: React.FC<TopbarProps> = () => {
   const [loading, setLoading] = useState(true);
   const [showDropdown, setShowDropdown] = useState(false);
   const [showUpdatesModal, setShowUpdatesModal] = useState(false);
-  
+
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   // Theme persistence
@@ -55,7 +62,7 @@ export const Topbar: React.FC<TopbarProps> = () => {
         const res = await fetch(`${API_URL}/auth/me`, {
           headers: { Authorization: `Bearer ${token}` },
         });
-        
+
         if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
 
         const data = await res.json();
@@ -65,8 +72,7 @@ export const Topbar: React.FC<TopbarProps> = () => {
           localStorage.removeItem("auth_token");
           localStorage.removeItem("sessionId");
         }
-      } catch (err) {
-        console.error("Session check failed:", err);
+      } catch {
         localStorage.removeItem("auth_token");
         localStorage.removeItem("sessionId");
       } finally {
@@ -76,17 +82,20 @@ export const Topbar: React.FC<TopbarProps> = () => {
 
     fetchUser();
     const handleCreditUpdate = () => fetchUser();
-    window.addEventListener('credits-updated', handleCreditUpdate);
+    window.addEventListener("credits-updated", handleCreditUpdate);
 
     return () => {
-      window.removeEventListener('credits-updated', handleCreditUpdate);
+      window.removeEventListener("credits-updated", handleCreditUpdate);
     };
   }, []);
 
   // Close dropdown on outside click
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(e.target as Node)
+      ) {
         setShowDropdown(false);
       }
     };
@@ -100,15 +109,15 @@ export const Topbar: React.FC<TopbarProps> = () => {
       if (sessionId) {
         await fetch(`${API_URL}/auth/logout`, {
           method: "POST",
-          headers: { 
+          headers: {
             "Content-Type": "application/json",
-            "x-session-token": sessionId 
+            "x-session-token": sessionId,
           },
           body: JSON.stringify({ sessionId }),
         });
       }
-    } catch (err) {
-      console.error("Logout error:", err);
+    } catch {
+      // Clear local credentials even if the server request fails.
     } finally {
       localStorage.removeItem("auth_token");
       localStorage.removeItem("sessionId");
@@ -123,17 +132,21 @@ export const Topbar: React.FC<TopbarProps> = () => {
   }
 
   // Helper to check if user is out of credits
-  const hasZeroCredits = user && (user.credits === 0 || user.credits === undefined);
+  const hasZeroCredits =
+    user && (user.credits === 0 || user.credits === undefined);
 
   return (
     <>
       <header className="sticky top-0 z-40 px-3 sm:px-6 pt-3 pb-2 transition-all">
         <div className="max-w-[1440px] mx-auto apple-glass rounded-2xl sm:rounded-full px-4 sm:px-6 h-14 flex items-center justify-between">
-          
           {/* Brand */}
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-xl overflow-hidden shadow-xs bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center">
-              <img src="/logo.png" alt="ProjectX logo" className="w-full h-full object-cover" />
+              <img
+                src="/logo.png"
+                alt="ProjectX logo"
+                className="w-full h-full object-cover"
+              />
             </div>
             <h1 className="text-sm sm:text-base font-semibold tracking-tight text-neutral-900 dark:text-white hidden sm:block">
               ProjectX
@@ -142,7 +155,6 @@ export const Topbar: React.FC<TopbarProps> = () => {
 
           {/* Right Controls */}
           <div className="flex items-center gap-2">
-            
             {/* Dynamic Credits Button (Desktop only) */}
             {user && (
               <a
@@ -154,23 +166,37 @@ export const Topbar: React.FC<TopbarProps> = () => {
                 }`}
               >
                 <div className="flex items-center gap-1.5">
-                  <CreditCard className={`w-3.5 h-3.5 transition-colors ${
-                    hasZeroCredits ? "text-amber-600 dark:text-amber-400 animate-pulse" : "text-neutral-600 dark:text-neutral-400"
-                  }`} />
-                  <span className={`text-xs font-semibold transition-colors ${
-                    hasZeroCredits ? "text-amber-700 dark:text-amber-300" : "text-neutral-700 dark:text-neutral-200"
-                  }`}>
+                  <CreditCard
+                    className={`w-3.5 h-3.5 transition-colors ${
+                      hasZeroCredits
+                        ? "text-amber-600 dark:text-amber-400 animate-pulse"
+                        : "text-neutral-600 dark:text-neutral-400"
+                    }`}
+                  />
+                  <span
+                    className={`text-xs font-semibold transition-colors ${
+                      hasZeroCredits
+                        ? "text-amber-700 dark:text-amber-300"
+                        : "text-neutral-700 dark:text-neutral-200"
+                    }`}
+                  >
                     {user.credits ?? 0}
                   </span>
                 </div>
-                <div className={`w-px h-3 mx-1 transition-colors ${
-                  hasZeroCredits ? "bg-amber-300 dark:bg-amber-700" : "bg-neutral-300 dark:bg-neutral-600"
-                }`} />
-                <Plus className={`w-3.5 h-3.5 transition-all duration-300 ${
-                  hasZeroCredits 
-                    ? "text-amber-600 dark:text-amber-400 group-hover:rotate-90" 
-                    : "text-neutral-500 group-hover:text-blue-500 group-hover:rotate-90"
-                }`} />
+                <div
+                  className={`w-px h-3 mx-1 transition-colors ${
+                    hasZeroCredits
+                      ? "bg-amber-300 dark:bg-amber-700"
+                      : "bg-neutral-300 dark:bg-neutral-600"
+                  }`}
+                />
+                <Plus
+                  className={`w-3.5 h-3.5 transition-all duration-300 ${
+                    hasZeroCredits
+                      ? "text-amber-600 dark:text-amber-400 group-hover:rotate-90"
+                      : "text-neutral-500 group-hover:text-blue-500 group-hover:rotate-90"
+                  }`}
+                />
               </a>
             )}
 
@@ -203,10 +229,16 @@ export const Topbar: React.FC<TopbarProps> = () => {
               <button
                 type="button"
                 onClick={() => setIsDark(!isDark)}
-                aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+                aria-label={
+                  isDark ? "Switch to light mode" : "Switch to dark mode"
+                }
                 className="w-9 h-9 rounded-full flex items-center justify-center bg-black/5 hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15 text-neutral-800 dark:text-neutral-200 active:scale-[0.96] transition-all border border-black/5 dark:border-white/10"
               >
-                {isDark ? <Sun className="w-4 h-4 text-amber-300" /> : <Moon className="w-4 h-4 text-neutral-700" />}
+                {isDark ? (
+                  <Sun className="w-4 h-4 text-amber-300" />
+                ) : (
+                  <Moon className="w-4 h-4 text-neutral-700" />
+                )}
               </button>
             </div>
 
@@ -216,7 +248,7 @@ export const Topbar: React.FC<TopbarProps> = () => {
                 <button
                   onClick={() => setShowDropdown(!showDropdown)}
                   className={`flex items-center gap-2 pl-1 pr-2 py-1 rounded-full border transition-all ${
-                    hasZeroCredits 
+                    hasZeroCredits
                       ? "bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800/50 hover:bg-amber-100 dark:hover:bg-amber-900/30"
                       : "bg-black/5 hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15 border-black/5 dark:border-white/10"
                   }`}
@@ -224,27 +256,46 @@ export const Topbar: React.FC<TopbarProps> = () => {
                   <div className="w-7 h-7 rounded-full bg-gradient-to-br from-neutral-800 to-neutral-600 dark:from-white dark:to-neutral-300 flex items-center justify-center text-white dark:text-black text-[10px] font-bold uppercase">
                     {user.name?.[0] || "U"}
                   </div>
-                  <ChevronDown className={`w-3 h-3 transition-transform ${showDropdown ? "rotate-180" : ""} ${hasZeroCredits ? "text-amber-600 dark:text-amber-400" : "text-neutral-500"}`} />
+                  <ChevronDown
+                    className={`w-3 h-3 transition-transform ${showDropdown ? "rotate-180" : ""} ${hasZeroCredits ? "text-amber-600 dark:text-amber-400" : "text-neutral-500"}`}
+                  />
                 </button>
 
                 {/* Dropdown Menu */}
                 {showDropdown && (
                   <div className="absolute right-0 mt-2 w-56 apple-glass rounded-xl shadow-xl border border-black/5 dark:border-white/10 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200 z-50">
                     <div className="p-3 border-b border-black/5 dark:border-white/10">
-                      <p className="text-sm font-semibold text-neutral-900 dark:text-white truncate">{user.name}</p>
-                      <p className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">{user.email}</p>
-                      
+                      <p className="text-sm font-semibold text-neutral-900 dark:text-white truncate">
+                        {user.name}
+                      </p>
+                      <p className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
+                        {user.email}
+                      </p>
+
                       {/* Mobile-only credits display */}
-                      <div className={`sm:hidden mt-3 flex items-center justify-between p-2 rounded-lg transition-colors ${
-                        hasZeroCredits ? "bg-amber-50 dark:bg-amber-900/20" : "bg-neutral-100 dark:bg-neutral-800"
-                      }`}>
-                        <div className={`flex items-center gap-1.5 text-xs font-medium ${
-                          hasZeroCredits ? "text-amber-700 dark:text-amber-300" : "text-neutral-700 dark:text-neutral-300"
-                        }`}>
-                          <CreditCard className={`w-3.5 h-3.5 ${hasZeroCredits ? "animate-pulse" : ""}`} />
+                      <div
+                        className={`sm:hidden mt-3 flex items-center justify-between p-2 rounded-lg transition-colors ${
+                          hasZeroCredits
+                            ? "bg-amber-50 dark:bg-amber-900/20"
+                            : "bg-neutral-100 dark:bg-neutral-800"
+                        }`}
+                      >
+                        <div
+                          className={`flex items-center gap-1.5 text-xs font-medium ${
+                            hasZeroCredits
+                              ? "text-amber-700 dark:text-amber-300"
+                              : "text-neutral-700 dark:text-neutral-300"
+                          }`}
+                        >
+                          <CreditCard
+                            className={`w-3.5 h-3.5 ${hasZeroCredits ? "animate-pulse" : ""}`}
+                          />
                           {user.credits ?? 0} Credits
                         </div>
-                        <a href="/subscribe" className="text-[10px] font-bold text-blue-600 dark:text-blue-400 hover:underline">
+                        <a
+                          href="/subscribe"
+                          className="text-[10px] font-bold text-blue-600 dark:text-blue-400 hover:underline"
+                        >
                           Add More
                         </a>
                       </div>
@@ -265,7 +316,9 @@ export const Topbar: React.FC<TopbarProps> = () => {
                 className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/5 hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15 border border-black/5 dark:border-white/10 transition-all ml-1"
               >
                 <User className="w-4 h-4 text-neutral-800 dark:text-neutral-200" />
-                <span className="text-xs font-medium text-neutral-800 dark:text-neutral-200 hidden sm:inline">Login</span>
+                <span className="text-xs font-medium text-neutral-800 dark:text-neutral-200 hidden sm:inline">
+                  Login
+                </span>
               </a>
             )}
           </div>
@@ -273,9 +326,9 @@ export const Topbar: React.FC<TopbarProps> = () => {
       </header>
 
       {/* Render the Modal */}
-      <UpdatesModal 
-        isOpen={showUpdatesModal} 
-        onClose={() => setShowUpdatesModal(false)} 
+      <UpdatesModal
+        isOpen={showUpdatesModal}
+        onClose={() => setShowUpdatesModal(false)}
       />
     </>
   );

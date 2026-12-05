@@ -6,18 +6,36 @@
 const fs = require("fs");
 const path = require("path");
 const {
-  Document, Packer, Paragraph, TextRun, ImageRun, Table, TableRow, TableCell,
-  Header, Footer, AlignmentType, BorderStyle, WidthType, ShadingType,
-  VerticalAlign, LineRuleType, PageNumber, PageBorderDisplay,
-  PageBorderOffsetFrom, PageBorderZOrder,
+  Document,
+  Packer,
+  Paragraph,
+  TextRun,
+  ImageRun,
+  Table,
+  TableRow,
+  TableCell,
+  Header,
+  Footer,
+  AlignmentType,
+  BorderStyle,
+  WidthType,
+  ShadingType,
+  VerticalAlign,
+  LineRuleType,
+  PageNumber,
+  PageBorderDisplay,
+  PageBorderOffsetFrom,
+  PageBorderZOrder,
 } = require("docx");
 
 // ---------- Edit these ----------
 const STUDENT_NAME = "ANISH KUMAR";
 const PRN = "20240802503";
-const PRACTICAL_TITLE = "Access S3 from Private EC2 Instance using VPC Endpoint ";
+const PRACTICAL_TITLE =
+  "Access S3 from Private EC2 Instance using VPC Endpoint ";
 const FACULTY_NAME = "Ms. Tahreem Shaikh";
-const SCHOOL = "School of Computer Science, Engineering and Applications(SCSEA)";
+const SCHOOL =
+  "School of Computer Science, Engineering and Applications(SCSEA)";
 const PROGRAM = "B.Tech TY (CCSA)";
 const SUBJECT = "Subject : Cloud Architecture and Services";
 const LOGO_FILE = path.join(__dirname, "dypiu.png");
@@ -33,7 +51,13 @@ const ORANGE = "E8823A";
 const centered = (text, opts = {}) =>
   new Paragraph({
     alignment: AlignmentType.CENTER,
-    spacing: { before: 0, after: 0, line: 264, lineRule: LineRuleType.AUTO, ...opts.spacing },
+    spacing: {
+      before: 0,
+      after: 0,
+      line: 264,
+      lineRule: LineRuleType.AUTO,
+      ...opts.spacing,
+    },
     children: [new TextRun({ text, bold: true, font: FONT, size: 22 })],
   });
 
@@ -101,7 +125,11 @@ const header = new Header({
           type: "png",
           data: fs.readFileSync(LOGO_FILE),
           transformation: { width: 165, height: 60 },
-          altText: { title: "DYPIU logo", description: "D Y Patil International University logo", name: "logo" },
+          altText: {
+            title: "DYPIU logo",
+            description: "D Y Patil International University logo",
+            name: "logo",
+          },
         }),
       ],
     }),
@@ -112,7 +140,9 @@ const header = new Header({
     // blue rule under the table
     new Paragraph({
       spacing: { before: 0, after: 0, line: 440, lineRule: LineRuleType.EXACT },
-      border: { bottom: { style: BorderStyle.SINGLE, size: 12, color: BLUE, space: 1 } },
+      border: {
+        bottom: { style: BorderStyle.SINGLE, size: 12, color: BLUE, space: 1 },
+      },
       children: [],
     }),
   ],
@@ -120,7 +150,12 @@ const header = new Header({
 
 // ---------- Footer ----------
 const noBorder = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
-const noBorders = { top: noBorder, bottom: noBorder, left: noBorder, right: noBorder };
+const noBorders = {
+  top: noBorder,
+  bottom: noBorder,
+  left: noBorder,
+  right: noBorder,
+};
 const BOX_W = 1230;
 
 const footer = new Footer({
@@ -128,7 +163,9 @@ const footer = new Footer({
     // thin grey rule with a gap below it
     new Paragraph({
       spacing: { before: 0, after: 0, line: 340, lineRule: LineRuleType.EXACT },
-      border: { top: { style: BorderStyle.SINGLE, size: 4, color: "BFBFBF", space: 1 } },
+      border: {
+        top: { style: BorderStyle.SINGLE, size: 4, color: "BFBFBF", space: 1 },
+      },
       children: [],
     }),
     new Table({
@@ -147,7 +184,9 @@ const footer = new Footer({
                 new Paragraph({
                   alignment: AlignmentType.RIGHT,
                   spacing: { before: 0, after: 0 },
-                  children: [new TextRun({ text: `PRN: ${PRN}`, font: FONT, size: 20 })],
+                  children: [
+                    new TextRun({ text: `PRN: ${PRN}`, font: FONT, size: 20 }),
+                  ],
                 }),
               ],
             }),
@@ -162,7 +201,13 @@ const footer = new Footer({
                   alignment: AlignmentType.CENTER,
                   spacing: { before: 0, after: 0 },
                   children: [
-                    new TextRun({ children: [PageNumber.CURRENT], bold: true, color: "FFFFFF", font: FONT, size: 20 }),
+                    new TextRun({
+                      children: [PageNumber.CURRENT],
+                      bold: true,
+                      color: "FFFFFF",
+                      font: FONT,
+                      size: 20,
+                    }),
                   ],
                 }),
               ],
@@ -171,12 +216,20 @@ const footer = new Footer({
         }),
       ],
     }),
-    new Paragraph({ spacing: { before: 0, after: 0, line: 20, lineRule: LineRuleType.EXACT }, children: [] }),
+    new Paragraph({
+      spacing: { before: 0, after: 0, line: 20, lineRule: LineRuleType.EXACT },
+      children: [],
+    }),
   ],
 });
 
 // ---------- Document ----------
-const border = (space) => ({ style: BorderStyle.SINGLE, size: 6, color: "000000", space });
+const border = (space) => ({
+  style: BorderStyle.SINGLE,
+  size: 6,
+  color: "000000",
+  space,
+});
 
 const doc = new Document({
   styles: { default: { document: { run: { font: FONT, size: 22 } } } },
@@ -185,7 +238,14 @@ const doc = new Document({
       properties: {
         page: {
           size: { width: 11906, height: 16838 }, // A4
-          margin: { top: 4450, bottom: 1240, left: 1514, right: 1292, header: 520, footer: 500 },
+          margin: {
+            top: 4450,
+            bottom: 1240,
+            left: 1514,
+            right: 1292,
+            header: 520,
+            footer: 500,
+          },
           borders: {
             pageBorders: {
               display: PageBorderDisplay.ALL_PAGES,
@@ -208,5 +268,4 @@ const doc = new Document({
 
 Packer.toBuffer(doc).then((buf) => {
   fs.writeFileSync(OUTPUT_FILE, buf);
-  console.log("Created", OUTPUT_FILE);
 });

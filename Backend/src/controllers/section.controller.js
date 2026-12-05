@@ -3,15 +3,69 @@ const prisma = new PrismaClient();
 
 // Available section types
 const AVAILABLE_SECTIONS = [
-  { id: "aim", label: "Aim", description: "The primary objective of this practical", defaultEnabled: true, screenshotRequired: false },
-  { id: "objectives", label: "Objectives", description: "Specific goals to be achieved", defaultEnabled: true, screenshotRequired: false },
-  { id: "services", label: "Services Used", description: "Cloud or technical services utilized", defaultEnabled: true, screenshotRequired: false },
-  { id: "prerequisites", label: "Prerequisites", description: "Requirements before starting", defaultEnabled: true, screenshotRequired: false },
-  { id: "architecture", label: "Architecture Diagram", description: "Visual representation of the setup", defaultEnabled: true, screenshotRequired: false },
-  { id: "steps", label: "Step-by-Step Implementation", description: "Detailed instructions to follow", defaultEnabled: true, screenshotRequired: true },
-  { id: "verification", label: "Verification / Testing", description: "Steps to confirm success", defaultEnabled: true, screenshotRequired: false },
-  { id: "expectedOutput", label: "Expected Output", description: "What the result should look like", defaultEnabled: true, screenshotRequired: false },
-  { id: "conclusion", label: "Result / Conclusion", description: "Final summary of the practical", defaultEnabled: true, screenshotRequired: false },
+  {
+    id: "aim",
+    label: "Aim",
+    description: "The primary objective of this practical",
+    defaultEnabled: true,
+    screenshotRequired: false,
+  },
+  {
+    id: "objectives",
+    label: "Objectives",
+    description: "Specific goals to be achieved",
+    defaultEnabled: true,
+    screenshotRequired: false,
+  },
+  {
+    id: "services",
+    label: "Services Used",
+    description: "Cloud or technical services utilized",
+    defaultEnabled: true,
+    screenshotRequired: false,
+  },
+  {
+    id: "prerequisites",
+    label: "Prerequisites",
+    description: "Requirements before starting",
+    defaultEnabled: true,
+    screenshotRequired: false,
+  },
+  {
+    id: "architecture",
+    label: "Architecture Diagram",
+    description: "Visual representation of the setup",
+    defaultEnabled: true,
+    screenshotRequired: false,
+  },
+  {
+    id: "steps",
+    label: "Step-by-Step Implementation",
+    description: "Detailed instructions to follow",
+    defaultEnabled: true,
+    screenshotRequired: true,
+  },
+  {
+    id: "verification",
+    label: "Verification / Testing",
+    description: "Steps to confirm success",
+    defaultEnabled: true,
+    screenshotRequired: false,
+  },
+  {
+    id: "expectedOutput",
+    label: "Expected Output",
+    description: "What the result should look like",
+    defaultEnabled: true,
+    screenshotRequired: false,
+  },
+  {
+    id: "conclusion",
+    label: "Result / Conclusion",
+    description: "Final summary of the practical",
+    defaultEnabled: true,
+    screenshotRequired: false,
+  },
 ];
 
 exports.getAvailableSections = async (req, res) => {
@@ -38,16 +92,18 @@ exports.getTemplateSections = async (req, res) => {
     const sectionOrder = JSON.parse(template.sectionOrder || "[]");
 
     // Combine available sections with template configuration
-    const configuredSections = AVAILABLE_SECTIONS.map(section => ({
+    const configuredSections = AVAILABLE_SECTIONS.map((section) => ({
       ...section,
       enabled: defaultSections[section.id] ?? section.defaultEnabled,
       screenshotRequired: section.id === "steps" ? true : false,
-      order: sectionOrder.indexOf(section.id) !== -1 ? sectionOrder.indexOf(section.id) : 999,
+      order:
+        sectionOrder.indexOf(section.id) !== -1
+          ? sectionOrder.indexOf(section.id)
+          : 999,
     })).sort((a, b) => a.order - b.order);
 
     res.json({ sections: configuredSections });
   } catch (error) {
-    console.error("Error fetching template sections:", error);
     res.status(500).json({ error: "Failed to fetch template sections" });
   }
 };
@@ -63,9 +119,13 @@ exports.updateDocumentSections = async (req, res) => {
     }
 
     // Ensure at least one section is enabled
-    const enabledCount = Object.values(sections).filter(v => v === true).length;
+    const enabledCount = Object.values(sections).filter(
+      (v) => v === true,
+    ).length;
     if (enabledCount === 0) {
-      return res.status(400).json({ error: "At least one section must be enabled" });
+      return res
+        .status(400)
+        .json({ error: "At least one section must be enabled" });
     }
 
     const document = await prisma.document.update({
@@ -76,16 +136,17 @@ exports.updateDocumentSections = async (req, res) => {
       },
     });
 
-    res.json({ 
+    res.json({
       message: "Sections updated successfully",
       document: {
         id: document.id,
         sections: JSON.parse(document.sections),
-        sectionOrder: document.sectionOrder ? JSON.parse(document.sectionOrder) : null,
-      }
+        sectionOrder: document.sectionOrder
+          ? JSON.parse(document.sectionOrder)
+          : null,
+      },
     });
   } catch (error) {
-    console.error("Error updating sections:", error);
     res.status(500).json({ error: "Failed to update sections" });
   }
 };
@@ -110,9 +171,9 @@ exports.addCustomSection = async (req, res) => {
 
     const currentSections = JSON.parse(document.sections || "{}");
     const currentOrder = JSON.parse(document.sectionOrder || "[]");
-    
+
     const customId = `custom_${Date.now()}`;
-    
+
     // Add custom section to configuration
     currentSections[customId] = {
       title: title.trim(),
@@ -139,7 +200,6 @@ exports.addCustomSection = async (req, res) => {
       sections: JSON.parse(updated.sections),
     });
   } catch (error) {
-    console.error("Error adding custom section:", error);
     res.status(500).json({ error: "Failed to add custom section" });
   }
 };

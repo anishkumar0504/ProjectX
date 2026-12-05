@@ -7,16 +7,17 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { GoogleOAuthProvider } from "@react-oauth/google"; // ✅ Import the provider
 import { SmoothScroll } from "./components/SmoothScroll";
 import { ReportGenerator } from "./pages/ReportGenerator";
-import Auth from "../src/pages/AuthPage"; 
-import Subscribe from "../src/components/Payment/SubscribePage"; // ✅ New import for the Subscribe page
+import Auth from "../src/pages/AuthPage";
+import Subscribe from "./components/payment/SubscribePage";
 
-// ✅ Get your Google Client ID from the environment variables
-const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || "YOUR_FALLBACK_CLIENT_ID.apps.googleusercontent.com";
+const GOOGLE_CLIENT_ID =
+  import.meta.env.VITE_GOOGLE_CLIENT_ID ||
+  "YOUR_FALLBACK_CLIENT_ID.apps.googleusercontent.com";
 
 // 🔒 Protected Route Component
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const token = localStorage.getItem("auth_token");
-  
+
   if (!token) {
     return <Navigate to="/auth" replace />;
   }
@@ -26,7 +27,6 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
 
 export default function App() {
   return (
-    // ✅ Wrap the entire routing tree in the GoogleOAuthProvider
     <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
       <BrowserRouter>
         <SmoothScroll>
@@ -51,7 +51,7 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
-            
+
             {/* 💳 Protected Route: Subscription Management */}
             <Route
               path="/subscribe"

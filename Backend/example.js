@@ -38,37 +38,70 @@ const SAMPLE = {
     caption: "Architecture diagram of the VPC Endpoint setup",
   },
   steps: [
-    { title: "Create the VPC and Subnets", instructions: [
+    {
+      title: "Create the VPC and Subnets",
+      instructions: [
         'Navigate to the VPC Dashboard and click "Create VPC".',
         'Choose "VPC and more" so subnets and route tables are created automatically.',
         'Name the VPC "2503Anish-VPC".',
         'Set "NAT gateways" to "None" so the private subnet stays isolated.',
         'Click "Create VPC".',
-      ], commands: [], screenshotCaption: "Create the VPC and Subnets", screenshotHint: 'VPC settings with "VPC and more" selected' },
-    { title: "Launch EC2 Instance in the Private Subnet", instructions: [
+      ],
+      commands: [],
+      screenshotCaption: "Create the VPC and Subnets",
+      screenshotHint: 'VPC settings with "VPC and more" selected',
+    },
+    {
+      title: "Launch EC2 Instance in the Private Subnet",
+      instructions: [
         "Open the EC2 Dashboard and click Launch Instances.",
         'Name the instance "2503Anish-PrivateEC2".',
         "Choose an Amazon Linux 2023 AMI and the t3.micro instance type.",
         'Under Network settings select the new VPC, the private subnet, and set "Auto-assign public IP" to "Disable".',
-      ], commands: [], screenshotCaption: "Launch EC2 Instance in the Private Subnet", screenshotHint: "Network settings with public IP disabled" },
-    { title: "Create an IAM Role for S3 Access", instructions: [
+      ],
+      commands: [],
+      screenshotCaption: "Launch EC2 Instance in the Private Subnet",
+      screenshotHint: "Network settings with public IP disabled",
+    },
+    {
+      title: "Create an IAM Role for S3 Access",
+      instructions: [
         "Go to IAM > Roles > Create role.",
         'Select "AWS service" and choose "EC2" as the trusted entity.',
         'Attach the "AmazonS3ReadOnlyAccess" policy.',
         'Name the role "2503Anish-EC2-S3Role" and click "Create role".',
-      ], commands: [], screenshotCaption: "Create an IAM Role for S3 Access", screenshotHint: "Role name and trust policy" },
-    { title: "Create a Gateway VPC Endpoint for S3", instructions: [
+      ],
+      commands: [],
+      screenshotCaption: "Create an IAM Role for S3 Access",
+      screenshotHint: "Role name and trust policy",
+    },
+    {
+      title: "Create a Gateway VPC Endpoint for S3",
+      instructions: [
         "Go to VPC > Endpoints > Create endpoint.",
         'Set "Service category" to "AWS services" and search for "s3".',
         'Select the service of type "Gateway" (com.amazonaws.us-east-1.s3).',
         "Select the VPC created in Step 1 and choose the private route table.",
         'Click "Create endpoint".',
-      ], commands: [], screenshotCaption: "Create a Gateway VPC Endpoint for S3", screenshotHint: "Endpoint list showing status Available" },
-    { title: "Test S3 Access from the Private Instance", instructions: [
+      ],
+      commands: [],
+      screenshotCaption: "Create a Gateway VPC Endpoint for S3",
+      screenshotHint: "Endpoint list showing status Available",
+    },
+    {
+      title: "Test S3 Access from the Private Instance",
+      instructions: [
         "Connect to the instance using Session Manager.",
         "Run the commands below and confirm both succeed.",
-      ], commands: ["aws s3 ls", "aws s3 cp s3://2503anish-private-s3-test/anish_hello.txt .", "curl -I https://www.google.com"],
-      screenshotCaption: "Test S3 Access from the Private Instance", screenshotHint: "Terminal output of the S3 commands and the failed curl" },
+      ],
+      commands: [
+        "aws s3 ls",
+        "aws s3 cp s3://2503anish-private-s3-test/anish_hello.txt .",
+        "curl -I https://www.google.com",
+      ],
+      screenshotCaption: "Test S3 Access from the Private Instance",
+      screenshotHint: "Terminal output of the S3 commands and the failed curl",
+    },
   ],
   verification: [
     'Confirmed the Gateway VPC Endpoint for S3 shows a state of "Available".',
@@ -85,8 +118,11 @@ async function main() {
   // usage: node example.js --sample
   //        node example.js "Title" [--shots ./shots] [--ref ./my-steps.docx]
   const args = process.argv.slice(2);
-  const opt = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : null);
-  const title = args.find((a, i) => !a.startsWith("--") && !args[i - 1]?.startsWith("--"));
+  const opt = (name) =>
+    args.includes(name) ? args[args.indexOf(name) + 1] : null;
+  const title = args.find(
+    (a, i) => !a.startsWith("--") && !args[i - 1]?.startsWith("--"),
+  );
 
   const meta = {
     studentName: "ANISH KUMAR",
@@ -103,7 +139,11 @@ async function main() {
     // screenshots: every png/jpg in the folder, sorted by file name = the order you took them
     const dir = opt("--shots");
     const files = dir
-      ? fs.readdirSync(dir).filter((f) => /\.(png|jpe?g|webp)$/i.test(f)).sort().map((f) => path.join(dir, f))
+      ? fs
+          .readdirSync(dir)
+          .filter((f) => /\.(png|jpe?g|webp)$/i.test(f))
+          .sort()
+          .map((f) => path.join(dir, f))
       : [];
 
     content = await generatePracticalContent({
@@ -112,24 +152,25 @@ async function main() {
       referenceDocx: opt("--ref") || undefined, // your own steps (.docx) = source of truth
       images: files.map((p) => ({ path: p, name: path.basename(p) })),
     });
-    fs.writeFileSync("last-gemini-response.json", JSON.stringify(content, null, 2)); // handy for debugging
+    fs.writeFileSync(
+      "last-gemini-response.json",
+      JSON.stringify(content, null, 2),
+    ); // handy for debugging
 
     // docBuilder places the images using content.steps[i].shots -> screenshots.all[index]
     screenshots = { all: files };
-    if (content.unassigned?.length) console.log("Not placed (review these):", content.unassigned.map((i) => files[i]));
-    if (content.reassigned?.length) console.log("Moved by the order check:", content.reassigned.map((i) => files[i]));
   }
 
   const buf = await buildPracticalDocx({
-    meta, content, screenshots,
+    meta,
+    content,
+    screenshots,
     options: { placeholders: "box", appendUnassigned: false },
   });
   fs.writeFileSync("practical.docx", buf);
-  console.log("Created practical.docx");
 }
 
 main().catch((e) => {
-  console.error(e.message);
   process.exit(1);
 });
 

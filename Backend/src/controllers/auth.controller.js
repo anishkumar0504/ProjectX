@@ -45,7 +45,9 @@ exports.login = async (req, res, next) => {
   try {
     const parsed = loginSchema.safeParse(req.body);
     if (!parsed.success) {
-      return res.status(400).json({ error: "Valid email and password are required" });
+      return res
+        .status(400)
+        .json({ error: "Valid email and password are required" });
     }
     const { email, password } = parsed.data;
 
@@ -59,7 +61,10 @@ exports.login = async (req, res, next) => {
       session: { id: session.id, expiresAt: session.expiresAt },
     });
   } catch (err) {
-    if (err.message === "Invalid credentials" || err.message === "Please sign in with Google") {
+    if (
+      err.message === "Invalid credentials" ||
+      err.message === "Please sign in with Google"
+    ) {
       return res.status(401).json({ error: err.message });
     }
     next(err);
@@ -72,7 +77,9 @@ exports.google = async (req, res) => {
     const { credential, access_token } = req.body;
 
     if (!credential && !access_token) {
-      return res.status(400).json({ error: "Missing Google credential or access_token" });
+      return res
+        .status(400)
+        .json({ error: "Missing Google credential or access_token" });
     }
 
     let googleProfile;
@@ -93,18 +100,24 @@ exports.google = async (req, res) => {
     } else {
       // make sure this token was issued to OUR app
       const infoRes = await fetch(
-        "https://oauth2.googleapis.com/tokeninfo?access_token=" + encodeURIComponent(access_token)
+        "https://oauth2.googleapis.com/tokeninfo?access_token=" +
+          encodeURIComponent(access_token),
       );
       if (!infoRes.ok) throw new Error("Invalid Google token");
       const info = await infoRes.json();
-      if (info.aud !== GOOGLE_CLIENT_ID) throw new Error("Token not issued for this app");
+      if (info.aud !== GOOGLE_CLIENT_ID)
+        throw new Error("Token not issued for this app");
 
-      const userInfoRes = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", {
-        headers: { Authorization: `Bearer ${access_token}` },
-      });
+      const userInfoRes = await fetch(
+        "https://www.googleapis.com/oauth2/v2/userinfo",
+        {
+          headers: { Authorization: `Bearer ${access_token}` },
+        },
+      );
       if (!userInfoRes.ok) throw new Error("Failed to fetch Google profile");
       const userInfo = await userInfoRes.json();
-      if (!userInfo.verified_email) throw new Error("Google email not verified");
+      if (!userInfo.verified_email)
+        throw new Error("Google email not verified");
 
       googleProfile = {
         sub: userInfo.id,
@@ -117,7 +130,6 @@ exports.google = async (req, res) => {
     const result = await authService.googleSignIn(googleProfile);
     res.json(result);
   } catch (err) {
-    console.error("Google auth error:", err.message || err);
     res.status(401).json({ error: "Google authentication failed" });
   }
 };

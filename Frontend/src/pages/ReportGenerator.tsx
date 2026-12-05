@@ -4,8 +4,11 @@ import { AppShell } from "../components/layout/AppShell";
 import { TemplateGrid } from "../components/templates/TemplateGrid";
 import { DynamicForm } from "../components/forms/DynamicForm";
 import { SectionList } from "../components/sections/SectionList";
-import { ScreenshotUploader, type ScreenshotFile } from "../components/ScreenshotUploader";
-import { ReferenceUploader } from "../components/ReferenceUploader";
+import {
+  ReportScreenshotUploader,
+  type ReportScreenshotFile,
+} from "../components/uploads/ReportScreenshotUploader";
+import { ReferenceUploader } from "../components/uploads/ReferenceUploader";
 import { GeneratedReport } from "../components/generated/GeneratedReport";
 import { generateReport } from "../api/reportApi";
 import type { GeneratedDocumentResponse } from "../types/report";
@@ -13,7 +16,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Send,
-  Check ,
+  Check,
   Loader2,
   AlertCircle,
   FileCheck2,
@@ -56,14 +59,17 @@ export const ReportGenerator: React.FC = () => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [generationPhase, setGenerationPhase] = useState<string>("");
   const [generationError, setGenerationError] = useState<string | null>(null);
-  const [generatedResponse, setGeneratedResponse] = useState<GeneratedDocumentResponse | null>(null);
+  const [generatedResponse, setGeneratedResponse] =
+    useState<GeneratedDocumentResponse | null>(null);
 
   // NEW: Token modal state
   const [showTokenModal, setShowTokenModal] = useState(false);
 
   // Flat screenshot state (Gemini handles the section mapping automatically)
-  const [uploadedScreenshots, setUploadedScreenshots] = useState<ScreenshotFile[]>([]);
-  
+  const [uploadedScreenshots, setUploadedScreenshots] = useState<
+    ReportScreenshotFile[]
+  >([]);
+
   // Reference state
   const [referenceFile, setReferenceFile] = useState<File | null>(null);
   const [referenceText, setReferenceText] = useState("");
@@ -88,8 +94,12 @@ export const ReportGenerator: React.FC = () => {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center p-6 bg-red-50 dark:bg-red-900/20 rounded-lg">
-          <p className="text-red-600 dark:text-red-400 font-semibold">No templates available</p>
-          <p className="text-sm text-red-500 mt-2">Please ensure the backend server is running and seeded.</p>
+          <p className="text-red-600 dark:text-red-400 font-semibold">
+            No templates available
+          </p>
+          <p className="text-sm text-red-500 mt-2">
+            Please ensure the backend server is running and seeded.
+          </p>
           <button
             onClick={() => window.location.reload()}
             className="mt-4 px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 text-sm"
@@ -141,14 +151,34 @@ export const ReportGenerator: React.FC = () => {
 
       const sectionsPayload = report.sections.map((s) => ({
         id: s.id,
-        type: s.type || (["aim", "objectives", "services", "prerequisites", "architecture", "steps", "verification", "expectedOutput", "conclusion"].includes(s.id) ? s.id : "custom"),
+        type:
+          s.type ||
+          ([
+            "aim",
+            "objectives",
+            "services",
+            "prerequisites",
+            "architecture",
+            "steps",
+            "verification",
+            "expectedOutput",
+            "conclusion",
+          ].includes(s.id)
+            ? s.id
+            : "custom"),
         title: s.title,
         enabled: s.enabled !== false,
-        proof: s.proof || (["verification", "expectedOutput"].includes(s.id) ? "required" : "optional"),
+        proof:
+          s.proof ||
+          (["verification", "expectedOutput"].includes(s.id)
+            ? "required"
+            : "optional"),
         prompt: s.prompt || "",
       }));
 
-      const hasCustomSections = sectionsPayload.some(s => s.type === "custom" && s.enabled);
+      const hasCustomSections = sectionsPayload.some(
+        (s) => s.type === "custom" && s.enabled,
+      );
 
       const payload = {
         templateSlug: selectedTemplate.slug,
@@ -161,34 +191,48 @@ export const ReportGenerator: React.FC = () => {
         },
         sections: JSON.stringify(sectionsPayload),
         imageLayout: "perStep" as const,
-          powerMode: powerMode, // ✅ ADD THIS LINE
+        powerMode: powerMode,
 
-        useGemini: uploadedScreenshots.length > 0 || 
-                   !!referenceFile || 
-                   !!referenceText || 
-                   hasCustomSections ||
-                   report.title !== selectedTemplate.defaultTitle, 
+        useGemini:
+          uploadedScreenshots.length > 0 ||
+          !!referenceFile ||
+          !!referenceText ||
+          hasCustomSections ||
+          report.title !== selectedTemplate.defaultTitle,
         allowMissingProof: false,
       };
 
-      setGenerationPhase("Synthesizing document via ProjectX AI & DocBuilder...");
+      setGenerationPhase(
+        "Synthesizing document via ProjectX AI & DocBuilder...",
+      );
 
       const screenshotFiles = uploadedScreenshots.map((sc) => ({
         sectionId: "auto",
         file: sc.file,
       }));
 
-      const res = await generateReport(payload, screenshotFiles, referenceFile, referenceText);
-      
+      const res = await generateReport(
+        payload,
+        screenshotFiles,
+        referenceFile,
+        referenceText,
+      );
+
       setGenerationPhase("Complete!");
       setGeneratedResponse(res.document);
       goToStep(6);
-      window.dispatchEvent(new Event('credits-updated'));
+      window.dispatchEvent(new Event("credits-updated"));
     } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : "An unexpected error occurred while compiling the report.";
-      
+      const errorMessage =
+        err instanceof Error
+          ? err.message
+          : "An unexpected error occurred while compiling the report.";
+
       // Check for insufficient tokens/credits variations
-      const isTokenError = /not enough token|insufficient token|out of credit|insufficient credit/i.test(errorMessage);
+      const isTokenError =
+        /not enough token|insufficient token|out of credit|insufficient credit/i.test(
+          errorMessage,
+        );
 
       if (isTokenError) {
         setShowTokenModal(true);
@@ -202,10 +246,10 @@ export const ReportGenerator: React.FC = () => {
 
   const handleFillDemoData = () => {
     const enabledSectionsWithScreenshot = report.sections.filter(
-      (s) => s.enabled && s.proof === "required"
+      (s) => s.enabled && s.proof === "required",
     );
 
-    const newScreenshots: ScreenshotFile[] = [];
+    const newScreenshots: ReportScreenshotFile[] = [];
 
     enabledSectionsWithScreenshot.forEach((sec, index) => {
       const canvas = document.createElement("canvas");
@@ -236,21 +280,33 @@ export const ReportGenerator: React.FC = () => {
 
         ctx.fillStyle = "#e5e5ea";
         ctx.font = "14px monospace";
-        ctx.fillText("$ status verification: SUCCESS [2/2 checks passed]", 25, 80);
+        ctx.fillText(
+          "$ status verification: SUCCESS [2/2 checks passed]",
+          25,
+          80,
+        );
         ctx.fillStyle = "#30d158";
-        ctx.fillText("Ready for submission • Verification ID: OK-2026", 25, 115);
+        ctx.fillText(
+          "Ready for submission • Verification ID: OK-2026",
+          25,
+          115,
+        );
 
         const dataUrl = canvas.toDataURL("image/png");
-        
-        const byteString = atob(dataUrl.split(',')[1]);
-        const mimeString = dataUrl.split(',')[0].split(':')[1].split(';')[0];
+
+        const byteString = atob(dataUrl.split(",")[1]);
+        const mimeString = dataUrl.split(",")[0].split(":")[1].split(";")[0];
         const ab = new ArrayBuffer(byteString.length);
         const ia = new Uint8Array(ab);
         for (let i = 0; i < byteString.length; i++) {
           ia[i] = byteString.charCodeAt(i);
         }
         const blob = new Blob([ab], { type: mimeString });
-        const file = new File([blob], `${sec.title.toLowerCase().replace(/\s+/g, "-")}-proof.png`, { type: mimeString });
+        const file = new File(
+          [blob],
+          `${sec.title.toLowerCase().replace(/\s+/g, "-")}-proof.png`,
+          { type: mimeString },
+        );
 
         newScreenshots.push({
           id: `sc-auto-${Date.now()}-${index}`,
@@ -270,8 +326,14 @@ export const ReportGenerator: React.FC = () => {
   const totalScreenshotsCount = uploadedScreenshots.length;
 
   const generationAnimation = (
-    <div className="apple-glass-card rounded-3xl p-8 text-center space-y-4" role="status">
-      <div aria-hidden="true" className="w-12 h-12 rounded-xl bg-black/5 dark:bg-white/10 text-neutral-900 dark:text-white flex items-center justify-center mx-auto motion-safe:animate-pulse">
+    <div
+      className="apple-glass-card rounded-3xl p-8 text-center space-y-4"
+      role="status"
+    >
+      <div
+        aria-hidden="true"
+        className="w-12 h-12 rounded-xl bg-black/5 dark:bg-white/10 text-neutral-900 dark:text-white flex items-center justify-center mx-auto motion-safe:animate-pulse"
+      >
         <FileText className="w-6 h-6" />
       </div>
       <div>
@@ -282,7 +344,10 @@ export const ReportGenerator: React.FC = () => {
           {generationPhase}
         </p>
       </div>
-      <div aria-hidden="true" className="w-full max-w-xs mx-auto h-1.5 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+      <div
+        aria-hidden="true"
+        className="w-full max-w-xs mx-auto h-1.5 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden"
+      >
         <div className="report-generation-track w-1/3 h-full rounded-full bg-black dark:bg-white" />
       </div>
     </div>
@@ -310,7 +375,8 @@ export const ReportGenerator: React.FC = () => {
                 </h2>
               </div>
               <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 mt-1">
-                Choose an institutional document model. All fields, sections, rules, and document layouts dynamically adapt.
+                Choose an institutional document model. All fields, sections,
+                rules, and document layouts dynamically adapt.
               </p>
             </div>
             <TemplateGrid
@@ -352,7 +418,8 @@ export const ReportGenerator: React.FC = () => {
                 Configure student details and document header for{" "}
                 <strong className="text-neutral-800 dark:text-neutral-200">
                   {selectedTemplate.name}
-                </strong>.
+                </strong>
+                .
               </p>
             </div>
             <DynamicForm
@@ -365,11 +432,19 @@ export const ReportGenerator: React.FC = () => {
               validationErrors={stepErrors}
             />
             <div className="pt-4 border-t border-black/5 dark:border-white/10 flex items-center justify-between">
-              <button type="button" onClick={prevStep} className="flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white rounded-full transition-colors">
+              <button
+                type="button"
+                onClick={prevStep}
+                className="flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white rounded-full transition-colors"
+              >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back</span>
               </button>
-              <button type="button" onClick={handleNext} className="flex items-center gap-2 px-6 py-2.5 bg-black text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-100 text-xs font-semibold rounded-full shadow-xs transition-all active:scale-[0.98]">
+              <button
+                type="button"
+                onClick={handleNext}
+                className="flex items-center gap-2 px-6 py-2.5 bg-black text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-100 text-xs font-semibold rounded-full shadow-xs transition-all active:scale-[0.98]"
+              >
                 <span>Continue to Configure Sections</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
@@ -383,7 +458,8 @@ export const ReportGenerator: React.FC = () => {
             {report.sections.length === 0 ? (
               <div className="apple-glass-card rounded-2xl p-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
                 <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2" />
-                Sections are still loading for this template. Please wait a moment.
+                Sections are still loading for this template. Please wait a
+                moment.
               </div>
             ) : (
               <SectionList
@@ -398,11 +474,19 @@ export const ReportGenerator: React.FC = () => {
               />
             )}
             <div className="pt-4 border-t border-black/5 dark:border-white/10 flex items-center justify-between">
-              <button type="button" onClick={prevStep} className="flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white rounded-full transition-colors">
+              <button
+                type="button"
+                onClick={prevStep}
+                className="flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white rounded-full transition-colors"
+              >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back</span>
               </button>
-              <button type="button" onClick={handleNext} className="flex items-center gap-2 px-6 py-2.5 bg-black text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-100 text-xs font-semibold rounded-full shadow-xs transition-all active:scale-[0.98]">
+              <button
+                type="button"
+                onClick={handleNext}
+                className="flex items-center gap-2 px-6 py-2.5 bg-black text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-100 text-xs font-semibold rounded-full shadow-xs transition-all active:scale-[0.98]"
+              >
                 <span>Continue to Screenshots & References</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
@@ -423,40 +507,52 @@ export const ReportGenerator: React.FC = () => {
                 </h2>
               </div>
               <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 mt-1">
-                Upload your verification screenshots and optional reference materials. ProjectX AI will automatically organize them into the correct steps.
+                Upload your verification screenshots and optional reference
+                materials. ProjectX AI will automatically organize them into the
+                correct steps.
               </p>
             </div>
-{/* ✅ POWER MODE TOGGLE */}
-{uploadedScreenshots.length > 0 && (
-  <div className="apple-glass-card rounded-2xl p-5 border border-blue-500/20 bg-blue-500/5 dark:bg-blue-500/10">
-    <label className="flex items-start gap-3 cursor-pointer group">
-      <div className="relative flex items-center pt-0.5">
-        <input
-          type="checkbox"
-          checked={powerMode}
-          onChange={(e) => setPowerMode(e.target.checked)}
-          className="peer sr-only"
-        />
-      <div className="w-5 h-5 rounded-md border border-blue-500/50 bg-white dark:bg-neutral-900 peer-checked:bg-blue-600 peer-checked:border-blue-600 transition-all flex items-center justify-center shadow-sm">
-  {powerMode && <Check className="w-3.5 h-3.5 text-white" />}
-</div>
-      </div>
-      <div className="flex-1">
-        <span className="text-sm font-semibold text-neutral-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-          Power Mode (Smart Image Mapping)
-        </span>
-        <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-0.5">
-          Generate all required text steps, but <strong>only create image slots</strong> for the screenshots actually uploaded. No empty placeholder boxes.
-        </p>
-      </div>
-    </label>
-  </div>
-)}
+            {/* ✅ POWER MODE TOGGLE */}
+            {uploadedScreenshots.length > 0 && (
+              <div className="apple-glass-card rounded-2xl p-5 border border-blue-500/20 bg-blue-500/5 dark:bg-blue-500/10">
+                <label className="flex items-start gap-3 cursor-pointer group">
+                  <div className="relative flex items-center pt-0.5">
+                    <input
+                      type="checkbox"
+                      checked={powerMode}
+                      onChange={(e) => setPowerMode(e.target.checked)}
+                      className="peer sr-only"
+                    />
+                    <div className="w-5 h-5 rounded-md border border-blue-500/50 bg-white dark:bg-neutral-900 peer-checked:bg-blue-600 peer-checked:border-blue-600 transition-all flex items-center justify-center shadow-sm">
+                      {powerMode && (
+                        <Check className="w-3.5 h-3.5 text-white" />
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex-1">
+                    <span className="text-sm font-semibold text-neutral-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                      Power Mode (Smart Image Mapping)
+                    </span>
+                    <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-0.5">
+                      Generate all required text steps, but{" "}
+                      <strong>only create image slots</strong> for the
+                      screenshots actually uploaded. No empty placeholder boxes.
+                    </p>
+                  </div>
+                </label>
+              </div>
+            )}
             <div className="apple-glass-card rounded-2xl p-6 border border-black/5 dark:border-white/10">
-              <ScreenshotUploader
+              <ReportScreenshotUploader
                 screenshots={uploadedScreenshots}
-                onAdd={(newFiles) => setUploadedScreenshots((prev) => [...prev, ...newFiles])}
-                onRemove={(id) => setUploadedScreenshots((prev) => prev.filter((sc) => sc.id !== id))}
+                onAdd={(newFiles) =>
+                  setUploadedScreenshots((prev) => [...prev, ...newFiles])
+                }
+                onRemove={(id) =>
+                  setUploadedScreenshots((prev) =>
+                    prev.filter((sc) => sc.id !== id),
+                  )
+                }
               />
             </div>
 
@@ -467,13 +563,20 @@ export const ReportGenerator: React.FC = () => {
               onTextChange={setReferenceText}
             />
 
-
             <div className="pt-4 border-t border-black/5 dark:border-white/10 flex items-center justify-between">
-              <button type="button" onClick={prevStep} className="flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white rounded-full transition-colors">
+              <button
+                type="button"
+                onClick={prevStep}
+                className="flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white rounded-full transition-colors"
+              >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back</span>
               </button>
-              <button type="button" onClick={handleNext} className="flex items-center gap-2 px-6 py-2.5 bg-black text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-100 text-xs font-semibold rounded-full shadow-xs transition-all active:scale-[0.98]">
+              <button
+                type="button"
+                onClick={handleNext}
+                className="flex items-center gap-2 px-6 py-2.5 bg-black text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-100 text-xs font-semibold rounded-full shadow-xs transition-all active:scale-[0.98]"
+              >
                 <span>Next</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
@@ -494,7 +597,8 @@ export const ReportGenerator: React.FC = () => {
                 </h2>
               </div>
               <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 mt-1">
-                Verify the report configuration before compiling the final document package.
+                Verify the report configuration before compiling the final
+                document package.
               </p>
             </div>
 
@@ -521,58 +625,95 @@ export const ReportGenerator: React.FC = () => {
                       <GraduationCap className="w-4 h-4 text-neutral-700 dark:text-neutral-300" />
                       <span>Template</span>
                     </div>
-                    <p className="text-sm font-semibold text-neutral-900 dark:text-white mt-1.5">{selectedTemplate.name}</p>
-                    <p className="text-xs text-neutral-500 truncate mt-0.5">{selectedTemplate.headerConfig.institutionName}</p>
+                    <p className="text-sm font-semibold text-neutral-900 dark:text-white mt-1.5">
+                      {selectedTemplate.name}
+                    </p>
+                    <p className="text-xs text-neutral-500 truncate mt-0.5">
+                      {selectedTemplate.headerConfig.institutionName}
+                    </p>
                   </div>
                   <div className="p-4 rounded-2xl bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/5">
                     <div className="flex items-center gap-2 text-xs font-medium text-neutral-500 dark:text-neutral-400">
                       <User className="w-4 h-4 text-neutral-700 dark:text-neutral-300" />
                       <span>Candidate</span>
                     </div>
-                    <p className="text-sm font-semibold text-neutral-900 dark:text-white mt-1.5">{report.formData["studentName"] || "—"}</p>
-                    <p className="text-xs text-neutral-500 mt-0.5">PRN: {report.formData["prn"] || "—"} • Class: {report.formData["class"] || "—"}</p>
+                    <p className="text-sm font-semibold text-neutral-900 dark:text-white mt-1.5">
+                      {report.formData["studentName"] || "—"}
+                    </p>
+                    <p className="text-xs text-neutral-500 mt-0.5">
+                      PRN: {report.formData["prn"] || "—"} • Class:{" "}
+                      {report.formData["class"] || "—"}
+                    </p>
                   </div>
                   <div className="p-4 rounded-2xl bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/5 col-span-1 sm:col-span-2">
                     <div className="flex items-center gap-2 text-xs font-medium text-neutral-500 dark:text-neutral-400">
                       <FileCheck2 className="w-4 h-4 text-neutral-700 dark:text-neutral-300" />
                       <span>Report Title</span>
                     </div>
-                    <p className="text-sm font-semibold text-neutral-900 dark:text-white mt-1.5">{report.title}</p>
+                    <p className="text-sm font-semibold text-neutral-900 dark:text-white mt-1.5">
+                      {report.title}
+                    </p>
                   </div>
                   <div className="p-4 rounded-2xl bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/5">
                     <div className="flex items-center gap-2 text-xs font-medium text-neutral-500 dark:text-neutral-400">
                       <Layers className="w-4 h-4 text-neutral-700 dark:text-neutral-300" />
                       <span>Active Sections</span>
                     </div>
-                    <p className="text-xl font-bold text-neutral-900 dark:text-white mt-1">{enabledSections.length}</p>
-                    <p className="text-xs text-neutral-500 mt-0.5">Out of {report.sections.length} total defined sections</p>
+                    <p className="text-xl font-bold text-neutral-900 dark:text-white mt-1">
+                      {enabledSections.length}
+                    </p>
+                    <p className="text-xs text-neutral-500 mt-0.5">
+                      Out of {report.sections.length} total defined sections
+                    </p>
                   </div>
                   <div className="p-4 rounded-2xl bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/5">
                     <div className="flex items-center gap-2 text-xs font-medium text-neutral-500 dark:text-neutral-400">
                       <ImageIcon className="w-4 h-4 text-neutral-700 dark:text-neutral-300" />
                       <span>Verification Proofs</span>
                     </div>
-                    <p className="text-xl font-bold text-neutral-900 dark:text-white mt-1">{totalScreenshotsCount}</p>
-                    <p className="text-xs text-neutral-500 mt-0.5">Attached screenshots</p>
+                    <p className="text-xl font-bold text-neutral-900 dark:text-white mt-1">
+                      {totalScreenshotsCount}
+                    </p>
+                    <p className="text-xs text-neutral-500 mt-0.5">
+                      Attached screenshots
+                    </p>
                   </div>
                 </div>
                 <div className="pt-2 text-[11px] text-neutral-400 flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-neutral-500" />
-                  <span>Direct synthesis targeting institutional export schema</span>
+                  <span>
+                    Direct synthesis targeting institutional export schema
+                  </span>
                 </div>
               </div>
             )}
 
             <div className="pt-4 border-t border-black/5 dark:border-white/10 flex items-center justify-between">
-              <button type="button" onClick={prevStep} disabled={isGenerating} className="flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white rounded-full transition-colors disabled:opacity-40">
+              <button
+                type="button"
+                onClick={prevStep}
+                disabled={isGenerating}
+                className="flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white rounded-full transition-colors disabled:opacity-40"
+              >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back</span>
               </button>
-              <button type="button" onClick={handleGenerate} disabled={isGenerating} className="flex items-center gap-2 px-6 py-2.5 bg-black text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-100 disabled:opacity-40 text-xs font-semibold rounded-full shadow-xs transition-all active:scale-[0.98]">
+              <button
+                type="button"
+                onClick={handleGenerate}
+                disabled={isGenerating}
+                className="flex items-center gap-2 px-6 py-2.5 bg-black text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-100 disabled:opacity-40 text-xs font-semibold rounded-full shadow-xs transition-all active:scale-[0.98]"
+              >
                 {isGenerating ? (
-                  <><Loader2 className="w-3.5 h-3.5 animate-spin" /><span>Compiling Report...</span></>
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>Compiling Report...</span>
+                  </>
                 ) : (
-                  <><Send className="w-3.5 h-3.5" /><span>Generate Report</span></>
+                  <>
+                    <Send className="w-3.5 h-3.5" />
+                    <span>Generate Report</span>
+                  </>
                 )}
               </button>
             </div>
@@ -580,8 +721,10 @@ export const ReportGenerator: React.FC = () => {
         )}
 
         {/* STEP 6: DOWNLOAD DOCX / PDF */}
-        {report.currentStep === 6 && (
-          isGenerating ? generationAnimation : generatedResponse ? (
+        {report.currentStep === 6 &&
+          (isGenerating ? (
+            generationAnimation
+          ) : generatedResponse ? (
             <GeneratedReport
               response={generatedResponse}
               template={selectedTemplate}
@@ -594,19 +737,26 @@ export const ReportGenerator: React.FC = () => {
               <div className="w-12 h-12 rounded-full bg-black/5 dark:bg-white/10 text-neutral-800 dark:text-neutral-200 flex items-center justify-center mx-auto">
                 <FileDown className="w-6 h-6" />
               </div>
-              <h3 className="text-base font-semibold text-neutral-900 dark:text-white">Ready to Compile Package</h3>
+              <h3 className="text-base font-semibold text-neutral-900 dark:text-white">
+                Ready to Compile Package
+              </h3>
               <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                Generate the official academic document package with formatted typography, tables, and verification proofs.
+                Generate the official academic document package with formatted
+                typography, tables, and verification proofs.
               </p>
               <div className="pt-2">
-                <button type="button" onClick={handleGenerate} disabled={isGenerating} className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-black text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-100 text-xs font-semibold transition-all active:scale-[0.98] disabled:opacity-50">
+                <button
+                  type="button"
+                  onClick={handleGenerate}
+                  disabled={isGenerating}
+                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-black text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-100 text-xs font-semibold transition-all active:scale-[0.98] disabled:opacity-50"
+                >
                   <Send className="w-3.5 h-3.5" />
                   <span>Compile & Generate Files Now</span>
                 </button>
               </div>
             </div>
-          )
-        )}
+          ))}
       </div>
 
       {/* INSUFFICIENT TOKENS MODAL */}
@@ -621,7 +771,7 @@ export const ReportGenerator: React.FC = () => {
             >
               <X className="w-5 h-5" />
             </button>
-            
+
             <div className="flex flex-col items-center text-center space-y-3 pt-2">
               <div className="w-12 h-12 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
                 <AlertCircle className="w-6 h-6" />
@@ -630,7 +780,8 @@ export const ReportGenerator: React.FC = () => {
                 Insufficient Tokens
               </h3>
               <p className="text-sm text-neutral-500 dark:text-neutral-400">
-                You don't have enough tokens to generate this report. Upgrade your plan or purchase more tokens to continue.
+                You don't have enough tokens to generate this report. Upgrade
+                your plan or purchase more tokens to continue.
               </p>
             </div>
 

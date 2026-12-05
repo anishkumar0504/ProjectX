@@ -4,20 +4,22 @@ const ctrl = require("../controllers/document.controller");
 const { uploadDocumentFiles } = require("../middleware/upload.middleware");
 const { validate } = require("../middleware/validate.middleware");
 const { generateDocSchema } = require("../utils/validators");
-const { generationLimiter } = require("../middleware/express-rate-limit"); // adjust path as needed
+const { generationLimiter } = require("../middleware/express-rate-limit");
 
-const auth = require("../middleware/auth.middleware"); 
+const auth = require("../middleware/auth.middleware");
 
 // Generate Document
 router.post(
   "/generate",
-  auth,              // must run first so req.user exists
+  auth, // must run first so req.user exists
   generationLimiter, // ✅ throttles AI/generation calls per user or IP
   uploadDocumentFiles,
   (req, res, next) => {
     for (const k of ["meta", "sections"]) {
       if (typeof req.body[k] === "string") {
-        try { req.body[k] = JSON.parse(req.body[k]); } catch {}
+        try {
+          req.body[k] = JSON.parse(req.body[k]);
+        } catch {}
       }
     }
     if (typeof req.body.useGemini === "string") {
@@ -26,15 +28,11 @@ router.post(
     next();
   },
   validate(generateDocSchema, "body"),
-  ctrl.generate
+  ctrl.generate,
 );
 
 // DOWNLOAD ROUTE
-router.get(
-  "/:id/download",
-  auth,
-  ctrl.download
-);
+router.get("/:id/download", auth, ctrl.download);
 
 // LIST & GET ROUTES
 router.get("/", ctrl.list);

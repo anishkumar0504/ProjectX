@@ -1,19 +1,19 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Upload, X, Image as ImageIcon, FileImage } from "lucide-react";
 
-export interface ScreenshotFile {
+export interface ReportScreenshotFile {
   id: string;
   file: File;
   preview: string;
 }
 
-interface ScreenshotUploaderProps {
-  screenshots: ScreenshotFile[];
-  onAdd: (files: ScreenshotFile[]) => void;
+interface ReportScreenshotUploaderProps {
+  screenshots: ReportScreenshotFile[];
+  onAdd: (files: ReportScreenshotFile[]) => void;
   onRemove: (id: string) => void;
 }
 
-export const ScreenshotUploader: React.FC<ScreenshotUploaderProps> = ({
+export const ReportScreenshotUploader: React.FC<ReportScreenshotUploaderProps> = ({
   screenshots,
   onAdd,
   onRemove,
@@ -30,7 +30,7 @@ export const ScreenshotUploader: React.FC<ScreenshotUploaderProps> = ({
   const processFiles = useCallback(
     (files: FileList | null) => {
       if (!files) return;
-      const validFiles: ScreenshotFile[] = [];
+      const validFiles: ReportScreenshotFile[] = [];
       const allowedTypes = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
 
       Array.from(files).forEach((file) => {

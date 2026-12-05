@@ -4,7 +4,7 @@ const path = require("path");
 exports.cleanupTempUploads = async (req, res) => {
   try {
     const uploadDir = path.join(__dirname, "../../uploads");
-    
+
     if (!fs.existsSync(uploadDir)) {
       return res.status(404).json({ message: "Uploads directory not found" });
     }
@@ -46,7 +46,8 @@ exports.cleanupTempUploads = async (req, res) => {
       errors: errors.length > 0 ? errors : undefined,
     });
   } catch (err) {
-    console.error("❌ Cleanup API Error:", err);
-    res.status(500).json({ message: "Failed to clean up uploads", error: err.message });
+    res
+      .status(500)
+      .json({ message: "Failed to clean up uploads", error: err.message });
   }
 };

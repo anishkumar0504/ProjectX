@@ -1,6 +1,6 @@
 import React from "react";
 import { ReportSection, ScreenshotFile } from "../../types/report";
-import { ScreenshotUploader } from "../screenshots/ScreenshotUploader";
+import { SectionScreenshotUploader } from "../uploads/SectionScreenshotUploader";
 import { Edit3, AlertCircle } from "lucide-react";
 
 interface SectionContentEditorProps {
@@ -35,7 +35,8 @@ export const SectionContentEditor: React.FC<SectionContentEditorProps> = ({
           </h3>
         </div>
         <p className="text-xs text-neutral-500 dark:text-neutral-400">
-          Document observations, technical procedures, and verified output proofs for each active section.
+          Document observations, technical procedures, and verified output
+          proofs for each active section.
         </p>
 
         {validationErrors.length > 0 && (
@@ -98,7 +99,10 @@ export const SectionContentEditor: React.FC<SectionContentEditorProps> = ({
                     type="button"
                     onClick={() => {
                       const snippet = `\n\`\`\`python\n# Implementation logic for ${section.title}\ndef run_pipeline():\n    print("Executing laboratory pipeline...")\n    return True\n\`\`\`\n`;
-                      onUpdateContent(section.id, (section.content || "") + snippet);
+                      onUpdateContent(
+                        section.id,
+                        (section.content || "") + snippet,
+                      );
                     }}
                     className="text-[11px] px-2 py-0.5 rounded-lg bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15 text-neutral-700 dark:text-neutral-300 font-mono transition-colors"
                   >
@@ -108,7 +112,10 @@ export const SectionContentEditor: React.FC<SectionContentEditorProps> = ({
                     type="button"
                     onClick={() => {
                       const snippet = `\n$ ./bin/run-service --target=${section.title.toLowerCase().replace(/[^a-z0-9]/g, "-")} --verify\n`;
-                      onUpdateContent(section.id, (section.content || "") + snippet);
+                      onUpdateContent(
+                        section.id,
+                        (section.content || "") + snippet,
+                      );
                     }}
                     className="text-[11px] px-2 py-0.5 rounded-lg bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15 text-neutral-700 dark:text-neutral-300 font-mono transition-colors"
                   >
@@ -118,7 +125,10 @@ export const SectionContentEditor: React.FC<SectionContentEditorProps> = ({
                     type="button"
                     onClick={() => {
                       const table = `\n| Trial No. | Input Parameters | Expected Result | Actual Result | Status |\n| :---: | :--- | :--- | :--- | :---: |\n| 01 | Standard payload | 200 OK Response | 200 OK Verified | PASSED |\n| 02 | High-throughput load | Latency < 150ms | 42ms Recorded | PASSED |\n`;
-                      onUpdateContent(section.id, (section.content || "") + table);
+                      onUpdateContent(
+                        section.id,
+                        (section.content || "") + table,
+                      );
                     }}
                     className="text-[11px] px-2 py-0.5 rounded-lg bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15 text-neutral-700 dark:text-neutral-300 transition-colors"
                   >
@@ -128,7 +138,10 @@ export const SectionContentEditor: React.FC<SectionContentEditorProps> = ({
                     type="button"
                     onClick={() => {
                       const steps = `\n1. Initialize and verify runtime prerequisites.\n2. Configure local environment variables and system architecture.\n3. Execute the primary benchmark and record observation results.\n`;
-                      onUpdateContent(section.id, (section.content || "") + steps);
+                      onUpdateContent(
+                        section.id,
+                        (section.content || "") + steps,
+                      );
                     }}
                     className="text-[11px] px-2 py-0.5 rounded-lg bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15 text-neutral-700 dark:text-neutral-300 transition-colors"
                   >
@@ -137,7 +150,10 @@ export const SectionContentEditor: React.FC<SectionContentEditorProps> = ({
                 </div>
 
                 <div className="text-[10px] text-neutral-400 font-mono">
-                  {section.content ? section.content.trim().split(/\s+/).filter(Boolean).length : 0} words
+                  {section.content
+                    ? section.content.trim().split(/\s+/).filter(Boolean).length
+                    : 0}{" "}
+                  words
                 </div>
               </div>
 
@@ -155,13 +171,13 @@ export const SectionContentEditor: React.FC<SectionContentEditorProps> = ({
               {/* Dynamic Screenshot Uploader */}
               {section.proof === "required" && (
                 <div className="mt-4 pt-4 border-t border-black/5 dark:border-white/10">
-                  <ScreenshotUploader
+                  <SectionScreenshotUploader
                     sectionId={section.id}
                     sectionTitle={section.title}
                     screenshots={sectionScreenshots}
                     onAddScreenshot={onAddScreenshot}
                     onRemoveScreenshot={onRemoveScreenshot}
-      required={  section.proof === "required"}
+                    required={section.proof === "required"}
                   />
                 </div>
               )}

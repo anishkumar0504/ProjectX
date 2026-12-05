@@ -1,6 +1,6 @@
 const crypto = require("crypto");
-const razorpay = require("../config/Razorpay");
-const prisma = require("../config/prisma"); // point this at your existing prisma client if you have one
+const razorpay = require("../config/razorpay");
+const prisma = require("../config/prisma");
 
 class HttpError extends Error {
   constructor(statusCode, message) {
@@ -57,7 +57,11 @@ async function createOrderForUser(userId, planId) {
 }
 
 function matchesSignature(payload, signature, secret) {
-  if (!secret || typeof signature !== "string" || !/^[a-f0-9]{64}$/i.test(signature)) {
+  if (
+    !secret ||
+    typeof signature !== "string" ||
+    !/^[a-f0-9]{64}$/i.test(signature)
+  ) {
     return false;
   }
 
@@ -79,7 +83,11 @@ async function fulfillCapturedPayment(order, payment, signature) {
   return prisma.$transaction(async (tx) => {
     const claimed = await tx.order.updateMany({
       where: { id: order.id, status: { not: "PAID" } },
-      data: { status: "PAID", razorpayPaymentId: payment.id, razorpaySignature: signature },
+      data: {
+        status: "PAID",
+        razorpayPaymentId: payment.id,
+        razorpaySignature: signature,
+      },
     });
     if (claimed.count === 0) return { success: true, alreadyProcessed: true };
 
@@ -94,24 +102,47 @@ async function fulfillCapturedPayment(order, payment, signature) {
 // Checkout and webhooks converge on the same conditional transition.
 async function verifyAndCapturePayment(
   userId,
-  { razorpay_order_id: orderId, razorpay_payment_id: paymentId, razorpay_signature: signature }
+  {
+    razorpay_order_id: orderId,
+    razorpay_payment_id: paymentId,
+    razorpay_signature: signature,
+  },
 ) {
-  if (typeof orderId !== "string" || !orderId || typeof paymentId !== "string" || !paymentId || !signature) {
+  if (
+    typeof orderId !== "string" ||
+    !orderId ||
+    typeof paymentId !== "string" ||
+    !paymentId ||
+    !signature
+  ) {
     throw new HttpError(400, "Missing payment verification fields");
   }
 
-  const order = await prisma.order.findUnique({ where: { razorpayOrderId: orderId } });
+  const order = await prisma.order.findUnique({
+    where: { razorpayOrderId: orderId },
+  });
   if (!order) throw new HttpError(404, "Order not found");
-  if (order.userId !== userId) throw new HttpError(403, "Order does not belong to this user");
+  if (order.userId !== userId)
+    throw new HttpError(403, "Order does not belong to this user");
 
-  if (!matchesSignature(`${order.razorpayOrderId}|${paymentId}`, signature, process.env.RAZORPAY_KEY_SECRET)) {
+  if (
+    !matchesSignature(
+      `${order.razorpayOrderId}|${paymentId}`,
+      signature,
+      process.env.RAZORPAY_KEY_SECRET,
+    )
+  ) {
     throw new HttpError(400, "Invalid payment signature");
   }
   if (order.status === "PAID") return { success: true, alreadyProcessed: true };
 
   const payment = await razorpay.payments.fetch(paymentId);
-  if (payment.id !== paymentId || payment.order_id !== order.razorpayOrderId ||
-      payment.amount !== order.amount || payment.currency !== order.currency) {
+  if (
+    payment.id !== paymentId ||
+    payment.order_id !== order.razorpayOrderId ||
+    payment.amount !== order.amount ||
+    payment.currency !== order.currency
+  ) {
     throw new HttpError(400, "Payment does not match the order");
   }
   if (payment.status === "authorized") return { pending: true };
@@ -120,15 +151,19 @@ async function verifyAndCapturePayment(
 }
 
 function isWebhookSignatureValid(rawBody, signature) {
-  return Buffer.isBuffer(rawBody) &&
-    matchesSignature(rawBody, signature, process.env.RAZORPAY_WEBHOOK_SECRET);
+  return (
+    Buffer.isBuffer(rawBody) &&
+    matchesSignature(rawBody, signature, process.env.RAZORPAY_WEBHOOK_SECRET)
+  );
 }
 
 async function handleWebhookEvent(event) {
   const payment = event?.payload?.payment?.entity;
   if (!payment?.order_id || !payment.id) return;
 
-  const order = await prisma.order.findUnique({ where: { razorpayOrderId: payment.order_id } });
+  const order = await prisma.order.findUnique({
+    where: { razorpayOrderId: payment.order_id },
+  });
   if (!order || order.status === "PAID") return;
 
   if (event.event === "payment.captured") {

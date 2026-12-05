@@ -1,11 +1,11 @@
 export interface ReportSection {
   id: string;
-  type?: string; // ✅ Added for custom section handling
+  type?: string;
   title: string; // ✅ MUST be here
   description: string;
   enabled: boolean;
   screenshotRequired?: boolean; // ✅ Made optional to avoid conflict with 'proof'
-  proof?: "required" | "optional"; 
+  proof?: "required" | "optional";
   isCustom?: boolean;
   content?: string;
   prompt?: string;
@@ -19,26 +19,32 @@ export interface ReportTemplate {
   category: string;
   subject?: string;
   previewImageUrl?: string;
-    screenshots?: string[]; // ✅ Add this: Array of image URLs for the carousel/preview
+  screenshots?: string[];
 
   defaultTitle: string;
-  fields: { id: string; label: string; type: string; required: boolean; defaultValue?: string }[];
+  fields: {
+    id: string;
+    label: string;
+    type: string;
+    required: boolean;
+    defaultValue?: string;
+  }[];
   defaultSections: ReportSection[];
   headerConfig: {
     institutionName: string;
     logoUrl?: string;
-    departmentName?: string;      // ✅ Added for TemplateRenderer
-    subHeader?: string;           // ✅ Added for TemplateRenderer
-    reportTypeBadge?: string;     // ✅ Added for TemplateRenderer
+    departmentName?: string;
+    subHeader?: string;
+    reportTypeBadge?: string;
   };
   backendContent?: any;
-  icon?: string;                  // ✅ Added for TemplateCard
-  badge?: string;                 // ✅ Added for TemplatePreview
+  icon?: string;
+  badge?: string;
 }
 
 export interface ScreenshotFile {
   id: string;
-  file?: File;                    // ✅ Added for ScreenshotUploader
+  file?: File;
   name: string;
   size: number;
   dataUrl: string;
@@ -57,10 +63,10 @@ export interface GenerateReportPayload {
     school?: string;
     namePrefix?: string;
   };
-  sections: string;               // ✅ Changed to string (JSON.stringify)
+  sections: string; // ✅ Changed to string (JSON.stringify)
   imageLayout: "perStep" | "architectureOnly" | "combineAll" | "none";
   useGemini: boolean;
-  allowMissingProof?: boolean;    // ✅ Added for validation override
+  allowMissingProof?: boolean;
 }
 
 export interface ReportState {
@@ -89,10 +95,8 @@ export interface GeneratedDocumentResponse {
   pdfUrl?: string;
   docxUrl?: string;
   reportId?: string;
-    filename?: string; // ✅ Added to fix GeneratedReport.tsx error
-
+  filename?: string;
 }
-
 
 // If DynamicFormProps is defined in this file, add this:
 export interface DynamicFormProps {
@@ -101,7 +105,7 @@ export interface DynamicFormProps {
   title: string;
   onTitleChange: (title: string) => void;
   onFieldChange: (fieldId: string, value: string) => void;
-  onHeaderConfigChange?: (updates: Partial<TemplateHeaderConfig>) => void; // ✅ Added
+  onHeaderConfigChange?: (updates: Partial<TemplateHeaderConfig>) => void;
   validationErrors: string[];
 }
 

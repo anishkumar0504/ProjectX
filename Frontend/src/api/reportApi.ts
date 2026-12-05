@@ -13,24 +13,22 @@ export interface GenerateReportPayload {
     namePrefix?: string;
   };
   sections: string; // ✅ Changed from Record<string, boolean> to string
-    customSections?: { id: string; title: string }[]; // ✅ ADD THIS
+  customSections?: { id: string; title: string }[];
 
   imageLayout: "perStep" | "architectureOnly" | "combineAll" | "none";
   useGemini: boolean;
-    allowMissingProof?: boolean; // ✅ Added to fix TS2339
-      powerMode?: boolean; // add this
-
-
+  allowMissingProof?: boolean;
+  powerMode?: boolean; // add this
 }
 
 export async function generateReport(
   payload: GenerateReportPayload,
   screenshots: { sectionId: string; file: File; caption?: string }[],
   referenceFile?: File | null,
-  referenceText?: string
+  referenceText?: string,
 ): Promise<{ document: any }> {
   const formData = new FormData();
-  
+
   formData.append("templateSlug", payload.templateSlug);
   formData.append("meta", JSON.stringify(payload.meta));
   formData.append("sections", payload.sections); // ✅ Already stringified in component
@@ -40,12 +38,12 @@ export async function generateReport(
   if (payload.allowMissingProof) {
     formData.append("allowMissingProof", "true");
   }
-  
+
   if (referenceText) {
     formData.append("referenceText", referenceText);
   }
 
-  // ✅ Field name MUST be "shots" (not "shot" or "screenshot")
+  // Match the multipart field used by the document route.
   screenshots.forEach((sc) => {
     formData.append("shots", sc.file);
   });
@@ -54,7 +52,6 @@ export async function generateReport(
     formData.append("reference", referenceFile);
   }
 
-  
   const token = localStorage.getItem("auth_token");
   const headers: Record<string, string> = {};
   if (token) headers["Authorization"] = `Bearer ${token}`;
@@ -66,7 +63,9 @@ export async function generateReport(
   });
 
   if (!response.ok) {
-    const error = await response.json().catch(() => ({ error: "Generation failed" }));
+    const error = await response
+      .json()
+      .catch(() => ({ error: "Generation failed" }));
     throw new Error(error.error || "Failed to generate document");
   }
 
@@ -78,7 +77,9 @@ export async function downloadDocument(documentId: string): Promise<Blob> {
   const headers: Record<string, string> = {};
   if (token) headers["Authorization"] = `Bearer ${token}`;
 
-  const response = await fetch(`${API_BASE}/documents/${documentId}/download`, { headers });
+  const response = await fetch(`${API_BASE}/documents/${documentId}/download`, {
+    headers,
+  });
   if (!response.ok) throw new Error("Failed to download document");
   return response.blob();
 }

@@ -1,9 +1,4 @@
 const { verify } = require("../utils/jwt");
-const { PrismaClient } = require("@prisma/client");
-const prisma = new PrismaClient();
-const { ApiError } = require("../utils/apiError");
-const config = require("../config");
-const jwt = require("jsonwebtoken");
 
 module.exports = (req, res, next) => {
   const authHeader = req.headers.authorization;
@@ -16,8 +11,7 @@ module.exports = (req, res, next) => {
     const decoded = verify(token);
     req.user = { id: decoded.userId || decoded.id };
     next();
-  } catch (err) {
-    console.error("[auth.middleware] verify failed:", err.message);
+  } catch {
     return res.status(401).json({ message: "Invalid or expired token" });
   }
 };

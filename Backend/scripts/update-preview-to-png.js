@@ -6,8 +6,9 @@ async function update() {
     where: { slug: "vpc-endpoint-s3" },
     data: { previewImageUrl: "/previews/vpc-endpoint-s3.png" },
   });
-  console.log("✅ Updated previewImageUrl to PNG");
   await prisma.$disconnect();
 }
 
-update().catch(console.error);
+update().catch(() => {
+  process.exitCode = 1;
+});

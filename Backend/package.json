@@ -7,11 +7,11 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev --name init",
     "prisma:seed": "node prisma/seed.js",
-"test": "jest --runInBand --forceExit",
+    "test": "jest --runInBand --forceExit",
     "generate-previews": "node scripts/generate-previews.js",
-"test:watch": "jest --runInBand --forceExit --watch",    "postinstall": "prisma generate"
+    "test:watch": "jest --runInBand --forceExit --watch",
+    "postinstall": "prisma generate"
   },
-  
   "dependencies": {
     "@prisma/client": "6.19.3",
     "bcryptjs": "^2.4.3",
@@ -24,7 +24,6 @@
     "jsonwebtoken": "^9.0.2",
     "libreoffice-convert": "^1.8.2",
     "mammoth": "^1.12.3",
-    "morgan": "^1.10.0",
     "multer": "^1.4.5-lts.1",
     "pg": "^8.23.0",
     "razorpay": "^2.9.8",

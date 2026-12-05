@@ -1,5 +1,13 @@
 import React, { useState, useEffect } from "react";
-import { ArrowLeft, Check, Zap, Crown, CreditCard, Loader2, FileText } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  Zap,
+  Crown,
+  CreditCard,
+  Loader2,
+  FileText,
+} from "lucide-react";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:4000/api";
 const CONVERSION_RATE = 10; // 10 Credits = 1 File Generation
@@ -70,7 +78,6 @@ const SubscribePage: React.FC = () => {
       try {
         await Promise.all([fetchUser(token), fetchPlans()]);
       } catch (err) {
-        console.error("Init failed:", err);
         setError("Failed to load page. Please refresh.");
       } finally {
         setLoading(false);
@@ -93,7 +100,9 @@ const SubscribePage: React.FC = () => {
       // 1. Load Razorpay's checkout script
       const scriptLoaded = await loadRazorpayScript();
       if (!scriptLoaded) {
-        throw new Error("Failed to load payment gateway. Check your connection.");
+        throw new Error(
+          "Failed to load payment gateway. Check your connection.",
+        );
       }
 
       // 2. Ask our backend to create a Razorpay order
@@ -141,21 +150,25 @@ const SubscribePage: React.FC = () => {
 
             const verifyData = await verifyRes.json();
             if (verifyData.pending) {
-              alert("Payment is awaiting confirmation. Credits will be added automatically once it clears.");
+              alert(
+                "Payment is awaiting confirmation. Credits will be added automatically once it clears.",
+              );
               await fetchUser(token);
             } else if (verifyData.success) {
               alert(
                 verifyData.alreadyProcessed
                   ? "Payment already processed — your credits are up to date."
-                  : `Success! ${verifyData.creditsAdded} credits added.`
+                  : `Success! ${verifyData.creditsAdded} credits added.`,
               );
               await fetchUser(token); // refresh balance
             } else {
               throw new Error("Verification returned unexpected response");
             }
           } catch (err: any) {
-            console.error("Verification failed:", err);
-            setError(err.message || "Payment verification failed. Contact support if money was deducted.");
+            setError(
+              err.message ||
+                "Payment verification failed. Contact support if money was deducted.",
+            );
           } finally {
             setProcessing(null);
           }
@@ -172,14 +185,14 @@ const SubscribePage: React.FC = () => {
       const rzp = new window.Razorpay(options);
 
       rzp.on("payment.failed", (resp: any) => {
-        console.error("Payment failed:", resp.error);
-        setError(resp.error?.description || "Payment failed. Please try again.");
+        setError(
+          resp.error?.description || "Payment failed. Please try again.",
+        );
         setProcessing(null);
       });
 
       rzp.open();
     } catch (err: any) {
-      console.error("Purchase failed:", err);
       setError(err.message || "Something went wrong. Please try again.");
       setProcessing(null);
     }
@@ -198,7 +211,6 @@ const SubscribePage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-neutral-950 text-white selection:bg-blue-500/30 font-sans">
-
       {/* Sticky Header */}
       <div className="sticky top-0 z-40 backdrop-blur-xl bg-neutral-950/80 border-b border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
@@ -222,7 +234,6 @@ const SubscribePage: React.FC = () => {
       </div>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-20">
-
         {/* Hero Section */}
         <div className="text-center mb-16">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/20 mb-6">
@@ -240,15 +251,22 @@ const SubscribePage: React.FC = () => {
           </h1>
 
           <p className="text-lg text-neutral-400 max-w-2xl mx-auto mb-8">
-            Stop stitching screenshots. ProjectX turns your LABS captures into a submission-ready
+            Stop stitching screenshots. ProjectX turns your LABS captures into a
+            submission-ready
             <span className="text-white font-semibold"> .DOCX </span>
             in the exact college format.
           </p>
 
           <div className="flex flex-wrap justify-center gap-4 text-sm text-neutral-500">
-            <span className="flex items-center gap-1.5"><Check className="w-4 h-4 text-green-500" /> GPT-4 + Claude</span>
-            <span className="flex items-center gap-1.5"><Check className="w-4 h-4 text-green-500" /> ~30s Generation</span>
-            <span className="flex items-center gap-1.5"><Check className="w-4 h-4 text-green-500" /> 100% Template Match</span>
+            <span className="flex items-center gap-1.5">
+              <Check className="w-4 h-4 text-green-500" /> GPT-4 + Claude
+            </span>
+            <span className="flex items-center gap-1.5">
+              <Check className="w-4 h-4 text-green-500" /> ~30s Generation
+            </span>
+            <span className="flex items-center gap-1.5">
+              <Check className="w-4 h-4 text-green-500" /> 100% Template Match
+            </span>
           </div>
         </div>
 
@@ -281,12 +299,20 @@ const SubscribePage: React.FC = () => {
 
                 <div className="mb-6">
                   <div className="flex items-center gap-2 mb-3">
-                    <h3 className="text-lg font-bold text-white">{plan.name}</h3>
-                    {plan.popular && <Crown className="w-4 h-4 text-amber-500" />}
+                    <h3 className="text-lg font-bold text-white">
+                      {plan.name}
+                    </h3>
+                    {plan.popular && (
+                      <Crown className="w-4 h-4 text-amber-500" />
+                    )}
                   </div>
                   <div className="flex items-baseline gap-2">
-                    <span className="text-4xl font-bold text-white">₹{plan.price}</span>
-                    <span className="text-base text-neutral-500 line-through">₹{plan.originalPrice}</span>
+                    <span className="text-4xl font-bold text-white">
+                      ₹{plan.price}
+                    </span>
+                    <span className="text-base text-neutral-500 line-through">
+                      ₹{plan.originalPrice}
+                    </span>
                   </div>
                   <span className="inline-block mt-2 px-2 py-0.5 rounded-md bg-green-500/10 text-green-400 text-[11px] font-bold border border-green-500/20">
                     {discount}% OFF
@@ -296,9 +322,15 @@ const SubscribePage: React.FC = () => {
                 <div className="mb-6 p-4 rounded-xl bg-blue-500/5 border border-blue-500/10">
                   <div className="flex justify-between items-end mb-2">
                     <div>
-                      <p className="text-xs text-neutral-400 mb-1">You receive</p>
-                      <p className="text-3xl font-bold text-blue-400">{plan.credits}</p>
-                      <p className="text-xs text-neutral-500">processing credits</p>
+                      <p className="text-xs text-neutral-400 mb-1">
+                        You receive
+                      </p>
+                      <p className="text-3xl font-bold text-blue-400">
+                        {plan.credits}
+                      </p>
+                      <p className="text-xs text-neutral-500">
+                        processing credits
+                      </p>
                     </div>
                     <div className="text-right">
                       <p className="text-xs text-neutral-400 mb-1">Equals</p>
@@ -306,7 +338,9 @@ const SubscribePage: React.FC = () => {
                         <FileText className="w-4 h-4" />
                         <span className="text-xl">{fileCount}</span>
                       </div>
-                      <p className="text-[10px] text-neutral-500">lab reports</p>
+                      <p className="text-[10px] text-neutral-500">
+                        lab reports
+                      </p>
                     </div>
                   </div>
                   <div className="w-full bg-neutral-800 h-1.5 rounded-full overflow-hidden">
@@ -319,7 +353,10 @@ const SubscribePage: React.FC = () => {
 
                 <ul className="space-y-3 mb-8">
                   {plan.features.map((f, i) => (
-                    <li key={i} className="flex items-start gap-2.5 text-sm text-neutral-300">
+                    <li
+                      key={i}
+                      className="flex items-start gap-2.5 text-sm text-neutral-300"
+                    >
                       <Check className="w-4 h-4 text-blue-500 flex-shrink-0 mt-0.5" />
                       {f}
                     </li>
@@ -349,7 +386,12 @@ const SubscribePage: React.FC = () => {
         </div>
 
         <div className="mt-16 flex flex-wrap justify-center gap-8 text-xs text-neutral-500">
-          {["Secure Payment", "Instant Activation", "College Format Guaranteed", "No Hidden Fees"].map((label) => (
+          {[
+            "Secure Payment",
+            "Instant Activation",
+            "College Format Guaranteed",
+            "No Hidden Fees",
+          ].map((label) => (
             <div key={label} className="flex items-center gap-1.5">
               <Check className="w-3.5 h-3.5 text-neutral-600" />
               {label}

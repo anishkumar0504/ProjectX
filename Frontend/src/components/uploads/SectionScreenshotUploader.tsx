@@ -2,7 +2,7 @@ import React, { useRef, useState } from "react";
 import { ScreenshotFile } from "../../types/report";
 import { Upload, X, Eye, FileImage, AlertCircle, Sparkles } from "lucide-react";
 
-interface ScreenshotUploaderProps {
+interface SectionScreenshotUploaderProps {
   sectionId: string;
   sectionTitle: string;
   screenshots: ScreenshotFile[];
@@ -11,7 +11,7 @@ interface ScreenshotUploaderProps {
   required?: boolean;
 }
 
-export const ScreenshotUploader: React.FC<ScreenshotUploaderProps> = ({
+export const SectionScreenshotUploader: React.FC<SectionScreenshotUploaderProps> = ({
   sectionId,
   sectionTitle,
   screenshots,

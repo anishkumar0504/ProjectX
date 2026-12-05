@@ -16,7 +16,7 @@ const SUBJECT_TO_ICON: Record<string, string> = {
 };
 
 export function transformBackendTemplates(
-  backendTemplates: any[] // ✅ Changed to any[] to allow access to .subject
+  backendTemplates: any[], // ✅ Changed to any[] to allow access to .subject
 ): ReportTemplate[] {
   return backendTemplates.map((bt) => ({
     id: bt.id,
@@ -26,15 +26,34 @@ export function transformBackendTemplates(
     category: SUBJECT_TO_CATEGORY[bt.subject] || "General",
     icon: SUBJECT_TO_ICON[bt.subject] || "📄",
     previewImageUrl: bt.previewImageUrl,
-    defaultTitle: `Practical: ${bt.name}`, // ✅ Added required property
-    fields: [ // ✅ Added required property
-      { id: "studentName", label: "Student Name", type: "text", required: true, defaultValue: "" },
-      { id: "prn", label: "PRN", type: "text", required: true, defaultValue: "" },
-      { id: "facultyName", label: "Faculty Name", type: "text", required: true, defaultValue: bt.defaultMeta?.facultyName || "" },
+    defaultTitle: `Practical: ${bt.name}`,
+    fields: [
+      {
+        id: "studentName",
+        label: "Student Name",
+        type: "text",
+        required: true,
+        defaultValue: "",
+      },
+      {
+        id: "prn",
+        label: "PRN",
+        type: "text",
+        required: true,
+        defaultValue: "",
+      },
+      {
+        id: "facultyName",
+        label: "Faculty Name",
+        type: "text",
+        required: true,
+        defaultValue: bt.defaultMeta?.facultyName || "",
+      },
     ],
-    defaultSections: [], // ✅ Added required property
-    headerConfig: { // ✅ Added required property
-      institutionName: bt.defaultMeta?.school || "D Y Patil International University",
+    defaultSections: [],
+    headerConfig: {
+      institutionName:
+        bt.defaultMeta?.school || "D Y Patil International University",
       logoUrl: "/dypiu.png",
     },
     backendContent: bt.defaultContent,

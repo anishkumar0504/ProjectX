@@ -2,7 +2,10 @@ jest.mock("../GeminiBuilder/api", () => {
   const fs = require("fs");
   const path = require("path");
   const content = JSON.parse(
-    fs.readFileSync(path.join(__dirname, "../templates/vpc-endpoint.json"), "utf8")
+    fs.readFileSync(
+      path.join(__dirname, "../templates/vpc-endpoint.json"),
+      "utf8",
+    ),
   );
   return {
     ...jest.requireActual("../GeminiBuilder/api"),
@@ -22,7 +25,6 @@ const fixtures = require("./fixtures");
 // process.env.DATABASE_URL = "postgresql://postgres:postgres@localhost:5432/appdb?schema=public"; // <-- Make sure this says appdb
 // process.env.AUTH_MIDDLEWARE_ENABLED = "false";
 // process.env.JWT_SECRET = "test-jest-secret-key-12345";
-// ─── Shared state across tests ───
 let token = "";
 let userId = "";
 let sessionId = "";
@@ -57,7 +59,8 @@ beforeAll(async () => {
       defaultContent: JSON.stringify(templateContent),
       defaultMeta: JSON.stringify({
         program: "B.Tech TY (CCSA)",
-        school: "School of Computer Science, Engineering and Applications(SCSEA)",
+        school:
+          "School of Computer Science, Engineering and Applications(SCSEA)",
         facultyName: "Ms. Tahreem Shaikh",
       }),
       defaultSections: JSON.stringify(fixtures.VALID_SECTIONS),
@@ -78,6 +81,16 @@ afterAll(async () => {
 // ═══════════════════════════════════════════════════════
 //  1. HEALTH CHECK
 // ═══════════════════════════════════════════════════════
+describe("GET /code", () => {
+  it("still serves the existing practical examples as plain text", async () => {
+    const response = await request(app)
+      .get("/code")
+      .expect(200)
+      .expect("Content-Type", /text\/plain/);
+    expect(response.text).toContain("AWS RDS PRACTICAL");
+  });
+});
+
 describe("GET /api/health", () => {
   it("should return 200 with ok:true", async () => {
     const res = await request(app).get("/api/health");
@@ -105,7 +118,7 @@ describe("POST /api/auth/register", () => {
     expect(res.body.user.id).toBeDefined();
     expect(res.body.user.email).toBe(fixtures.TEST_USER.email);
     expect(res.body.user.role).toBe("USER");
-expect(res.body.user.credits).toBe(20);
+    expect(res.body.user.credits).toBe(20);
     expect(res.body.user.password).toBeUndefined(); // never leak
 
     expect(res.body.session).toBeDefined();
@@ -161,9 +174,7 @@ expect(res.body.user.credits).toBe(20);
   });
 
   it("should return 400 for empty body", async () => {
-    const res = await request(app)
-      .post("/api/auth/register")
-      .send({});
+    const res = await request(app).post("/api/auth/register").send({});
 
     expect(res.status).toBe(400);
   });
@@ -174,12 +185,10 @@ expect(res.body.user.credits).toBe(20);
 // ═══════════════════════════════════════════════════════
 describe("POST /api/auth/login", () => {
   it("should login with correct credentials and return 200 + token", async () => {
-    const res = await request(app)
-      .post("/api/auth/login")
-      .send({
-        email: fixtures.TEST_USER.email,
-        password: fixtures.TEST_USER.password,
-      });
+    const res = await request(app).post("/api/auth/login").send({
+      email: fixtures.TEST_USER.email,
+      password: fixtures.TEST_USER.password,
+    });
 
     expect(res.status).toBe(200);
     expect(res.body.token).toBeDefined();
@@ -191,24 +200,20 @@ describe("POST /api/auth/login", () => {
   });
 
   it("should return 401 for wrong password", async () => {
-    const res = await request(app)
-      .post("/api/auth/login")
-      .send({
-        email: fixtures.TEST_USER.email,
-        password: "totallywrongpassword",
-      });
+    const res = await request(app).post("/api/auth/login").send({
+      email: fixtures.TEST_USER.email,
+      password: "totallywrongpassword",
+    });
 
     expect(res.status).toBe(401);
     expect(res.body.error).toMatch(/invalid/i);
   });
 
   it("should return 401 for non-existent email", async () => {
-    const res = await request(app)
-      .post("/api/auth/login")
-      .send({
-        email: "nobody@nowhere.com",
-        password: "password123",
-      });
+    const res = await request(app).post("/api/auth/login").send({
+      email: "nobody@nowhere.com",
+      password: "password123",
+    });
 
     expect(res.status).toBe(401);
   });
@@ -268,18 +273,14 @@ describe("GET /api/auth/me", () => {
 // ═══════════════════════════════════════════════════════
 describe("POST /api/auth/logout", () => {
   it("should logout successfully", async () => {
-    const res = await request(app)
-      .post("/api/auth/logout")
-      .send({ sessionId });
+    const res = await request(app).post("/api/auth/logout").send({ sessionId });
 
     expect(res.status).toBe(200);
     expect(res.body.ok).toBe(true);
   });
 
   it("should handle logout with no sessionId gracefully", async () => {
-    const res = await request(app)
-      .post("/api/auth/logout")
-      .send({});
+    const res = await request(app).post("/api/auth/logout").send({});
 
     expect(res.status).toBe(200);
     expect(res.body.ok).toBe(true);
@@ -324,7 +325,9 @@ describe("GET /api/templates", () => {
 // ═══════════════════════════════════════════════════════
 describe("GET /api/templates/:slug", () => {
   it("should return a single template by slug", async () => {
-    const res = await request(app).get(`/api/templates/${fixtures.TEMPLATE_SLUG}`);
+    const res = await request(app).get(
+      `/api/templates/${fixtures.TEMPLATE_SLUG}`,
+    );
 
     expect(res.status).toBe(200);
     expect(res.body.template.slug).toBe(fixtures.TEMPLATE_SLUG);
@@ -344,12 +347,12 @@ describe("GET /api/templates/:slug", () => {
 //  8. DOCUMENTS — GENERATE (hardcoded, no files)
 // ═══════════════════════════════════════════════════════
 describe("POST /api/documents/generate", () => {
-
-beforeAll(async () => {
-    await prisma.user.update({ where: { id: userId }, data: { credits: 1000 } });
+  beforeAll(async () => {
+    await prisma.user.update({
+      where: { id: userId },
+      data: { credits: 1000 },
+    });
   });
-
-  
 
   it("should generate a document with hardcoded template (useGemini=false)", async () => {
     const res = await request(app)
@@ -584,7 +587,7 @@ describe("GET /api/documents", () => {
     const docs = res.body.documents;
     for (let i = 1; i < docs.length; i++) {
       expect(new Date(docs[i - 1].createdAt).getTime()).toBeGreaterThanOrEqual(
-        new Date(docs[i].createdAt).getTime()
+        new Date(docs[i].createdAt).getTime(),
       );
     }
   });
@@ -711,7 +714,7 @@ describe("Session persistence", () => {
       orderBy: { createdAt: "desc" },
     });
     expect(session).toBeDefined();
-expect(session.token).toMatch(/^[a-f0-9]{32,}$/);
+    expect(session.token).toMatch(/^[a-f0-9]{32,}$/);
     expect(session.expiresAt.getTime()).toBeGreaterThan(Date.now());
   });
 });
@@ -817,14 +820,22 @@ describe("Edge cases", () => {
 });
 describe("Payment fulfillment", () => {
   const crypto = require("node:crypto");
-  const razorpay = require("../src/config/Razorpay");
+  const razorpay = require("../src/config/razorpay");
 
   it("grants credits once when checkout verification races a captured webhook", async () => {
-    const owner = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    const owner = await prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+    });
     const plan = await prisma.plan.upsert({
       where: { id: "regression-test-plan" },
       update: {},
-      create: { id: "regression-test-plan", name: "Test plan", originalPrice: 100, price: 100, credits: 50 },
+      create: {
+        id: "regression-test-plan",
+        name: "Test plan",
+        originalPrice: 100,
+        price: 100,
+        credits: 50,
+      },
     });
     const order = await prisma.order.create({
       data: {
@@ -846,43 +857,67 @@ describe("Payment fulfillment", () => {
     const checkout = {
       razorpay_order_id: order.razorpayOrderId,
       razorpay_payment_id: payment.id,
-      razorpay_signature: crypto.createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
-        .update(payment.order_id + "|" + payment.id).digest("hex"),
+      razorpay_signature: crypto
+        .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
+        .update(payment.order_id + "|" + payment.id)
+        .digest("hex"),
     };
 
     const postWebhook = (event, entity) => {
       const raw = JSON.stringify({ event, payload: { payment: { entity } } });
-      return request(app).post("/api/payment/webhook")
+      return request(app)
+        .post("/api/payment/webhook")
         .set("Content-Type", "application/json")
-        .set("x-razorpay-signature", crypto.createHmac("sha256", process.env.RAZORPAY_WEBHOOK_SECRET)
-          .update(raw).digest("hex"))
+        .set(
+          "x-razorpay-signature",
+          crypto
+            .createHmac("sha256", process.env.RAZORPAY_WEBHOOK_SECRET)
+            .update(raw)
+            .digest("hex"),
+        )
         .send(raw);
     };
 
-    const verify = () => request(app).post("/api/payment/verify")
-      .set("Authorization", "Bearer " + token).send(checkout);
+    const verify = () =>
+      request(app)
+        .post("/api/payment/verify")
+        .set("Authorization", "Bearer " + token)
+        .send(checkout);
 
-    const fetchPayment = jest.spyOn(razorpay.payments, "fetch")
+    const fetchPayment = jest
+      .spyOn(razorpay.payments, "fetch")
       .mockResolvedValue({ ...payment, status: "authorized" });
     try {
       await verify().expect(202, { pending: true });
-      await postWebhook("payment.captured", { ...payment, amount: 1 }).expect(400);
-      const beforeCapture = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+      await postWebhook("payment.captured", { ...payment, amount: 1 }).expect(
+        400,
+      );
+      const beforeCapture = await prisma.user.findUniqueOrThrow({
+        where: { id: userId },
+      });
       expect(beforeCapture.credits).toBe(owner.credits);
 
       // Hold the verification response after the handler has read the unpaid order.
       let releaseCheckout;
       let signalFetchStarted;
-      const fetchStarted = new Promise((resolve) => { signalFetchStarted = resolve; });
-      fetchPayment.mockImplementationOnce(() => new Promise((resolve) => {
-        releaseCheckout = () => resolve(payment);
-        signalFetchStarted();
-      }));
+      const fetchStarted = new Promise((resolve) => {
+        signalFetchStarted = resolve;
+      });
+      fetchPayment.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            releaseCheckout = () => resolve(payment);
+            signalFetchStarted();
+          }),
+      );
       const verification = verify().then((response) => response);
       await Promise.race([
         fetchStarted,
         verification.then((response) => {
-          throw new Error("Verification ended before fetching the payment: " + response.status);
+          throw new Error(
+            "Verification ended before fetching the payment: " +
+              response.status,
+          );
         }),
       ]);
 
@@ -892,13 +927,23 @@ describe("Payment fulfillment", () => {
         releaseCheckout();
         await verification;
       }
-      expect((await verification).body).toEqual({ success: true, alreadyProcessed: true });
+      expect((await verification).body).toEqual({
+        success: true,
+        alreadyProcessed: true,
+      });
 
       await postWebhook("payment.captured", payment).expect(200);
-      await postWebhook("payment.failed", { ...payment, status: "failed" }).expect(200);
-      const refreshed = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+      await postWebhook("payment.failed", {
+        ...payment,
+        status: "failed",
+      }).expect(200);
+      const refreshed = await prisma.user.findUniqueOrThrow({
+        where: { id: userId },
+      });
       expect(refreshed.credits).toBe(owner.credits + plan.credits);
-      const saved = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+      const saved = await prisma.order.findUniqueOrThrow({
+        where: { id: order.id },
+      });
       expect(saved.status).toBe("PAID");
       expect(saved.razorpayPaymentId).toBe(payment.id);
     } finally {
@@ -911,25 +956,42 @@ describe("Document reservations and downloads", () => {
   const documents = require("../src/services/document.service");
 
   it("returns the reservation when generation fails", async () => {
-    const user = await prisma.user.create({ data: { email: "refund-regression@example.com", credits: 10 } });
+    const user = await prisma.user.create({
+      data: { email: "refund-regression@example.com", credits: 10 },
+    });
     const gemini = require("../src/services/gemini.service");
-    gemini.generatePracticalContent.mockRejectedValueOnce(new Error("Provider unavailable"));
+    gemini.generatePracticalContent.mockRejectedValueOnce(
+      new Error("Provider unavailable"),
+    );
 
-    await expect(documents.generate({
-      userId: user.id,
-      body: { templateSlug: fixtures.TEMPLATE_SLUG, meta: fixtures.VALID_META },
-    })).rejects.toThrow("Provider unavailable");
+    await expect(
+      documents.generate({
+        userId: user.id,
+        body: {
+          templateSlug: fixtures.TEMPLATE_SLUG,
+          meta: fixtures.VALID_META,
+        },
+      }),
+    ).rejects.toThrow("Provider unavailable");
 
-    const after = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+    const after = await prisma.user.findUniqueOrThrow({
+      where: { id: user.id },
+    });
     expect(after.credits).toBe(10);
-    const doc = await prisma.document.findFirstOrThrow({ where: { userId: user.id } });
+    const doc = await prisma.document.findFirstOrThrow({
+      where: { userId: user.id },
+    });
     expect(doc.status).toBe("FAILED");
     expect(doc.reservedCredits).toBe(0);
   });
 
   it("recovers an expired reservation once even when two sweeps run", async () => {
-    const user = await prisma.user.create({ data: { email: "expired-regression@example.com" } });
-    const template = await prisma.template.findUniqueOrThrow({ where: { slug: fixtures.TEMPLATE_SLUG } });
+    const user = await prisma.user.create({
+      data: { email: "expired-regression@example.com" },
+    });
+    const template = await prisma.template.findUniqueOrThrow({
+      where: { slug: fixtures.TEMPLATE_SLUG },
+    });
     const expired = await prisma.document.create({
       data: {
         userId: user.id,
@@ -943,23 +1005,80 @@ describe("Document reservations and downloads", () => {
       },
     });
 
-    await Promise.all([documents.recoverExpiredReservations(), documents.recoverExpiredReservations()]);
-    const saved = await prisma.document.findUniqueOrThrow({ where: { id: expired.id } });
+    await Promise.all([
+      documents.recoverExpiredReservations(),
+      documents.recoverExpiredReservations(),
+    ]);
+    const saved = await prisma.document.findUniqueOrThrow({
+      where: { id: expired.id },
+    });
     expect(saved.status).toBe("FAILED");
     expect(saved.reservedCredits).toBe(0);
-    expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).credits).toBe(10);
+    expect(
+      (await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).credits,
+    ).toBe(10);
+  });
+
+  it("serves the optional PDF when conversion succeeds", async () => {
+    const user = await prisma.user.create({
+      data: { email: "pdf-regression@example.com", credits: 10 },
+    });
+    const authToken = require("../src/utils/jwt").sign({ userId: user.id });
+    const converter = require("libreoffice-convert");
+    const convert = jest
+      .spyOn(converter, "convert")
+      .mockImplementation((_docx, _format, _filter, callback) => {
+        callback(null, Buffer.from("%PDF-1.4\nTest PDF"));
+      });
+    try {
+      const { document } = await documents.generate({
+        userId: user.id,
+        body: {
+          templateSlug: fixtures.TEMPLATE_SLUG,
+          meta: fixtures.VALID_META,
+        },
+      });
+      expect(document.status).toBe("READY");
+      expect(convert).toHaveBeenCalledWith(
+        expect.any(Buffer),
+        ".pdf",
+        undefined,
+        expect.any(Function),
+      );
+      await request(app)
+        .get(`/api/documents/${document.id}/download?format=pdf`)
+        .set("Authorization", "Bearer " + authToken)
+        .expect("Content-Type", /application\/pdf/)
+        .expect(200);
+    } finally {
+      convert.mockRestore();
+    }
   });
 
   it("serves a generated document only through its owner-checked endpoint", async () => {
-    const file = await prisma.document.findUniqueOrThrow({ where: { id: documentId } });
-    const otherUser = await prisma.user.create({ data: { email: "download-regression@example.com" } });
-    const otherToken = require("../src/utils/jwt").sign({ userId: otherUser.id });
+    const file = await prisma.document.findUniqueOrThrow({
+      where: { id: documentId },
+    });
+    const otherUser = await prisma.user.create({
+      data: { email: "download-regression@example.com" },
+    });
+    const otherToken = require("../src/utils/jwt").sign({
+      userId: otherUser.id,
+    });
     const downloadPath = "/api/documents/" + documentId + "/download";
 
     expect(fs.existsSync(file.outputPath)).toBe(true);
-    await request(app).get("/files/" + path.basename(file.outputPath)).expect(404);
+    await request(app)
+      .get("/files/" + path.basename(file.outputPath))
+      .expect(404);
     await request(app).get(downloadPath).expect(401);
-    await request(app).get(downloadPath).set("Authorization", "Bearer " + otherToken).expect(404);
-    await request(app).get(downloadPath).set("Authorization", "Bearer " + token).expect(200);
+    await request(app)
+      .get(downloadPath)
+      .set("Authorization", "Bearer " + otherToken)
+      .expect(404);
+    await request(app)
+      .get(downloadPath)
+      .set("Authorization", "Bearer " + token)
+      .expect(200);
   });
 });

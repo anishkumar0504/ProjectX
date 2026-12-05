@@ -95,25 +95,28 @@ It solves a real pain point for B.Tech students: hours spent formatting headers,
 ## 📁 Project Structure
 
 ```
-project-practical-/
+ProjectX/
 ├── Backend/
-│   ├── DocBuilder/          # Custom DOCX template engine (components, layout, headers/footers)
-│   ├── GeminiBuilder/       # Prompt engineering + Gemini API + JSON normalizer
-│   ├── prisma/              # Schema, migrations, seed
+│   ├── DocBuilder/          # DOCX templates and layout
+│   ├── GeminiBuilder/       # Prompt, model request, and response normalization
+│   ├── prisma/              # Schema, migrations, and seed scripts
 │   ├── src/
-│   │   ├── controllers/     # Auth, Document, Payment, Section, Template, Stats
-│   │   ├── services/        # Business logic (document, docBuilder, auth, Razorpay, gemini)
-│   │   ├── routes/
-│   │   ├── middleware/
-│   │   └── server.js
-│   ├── public/templates/    # Template previews
-│   ├── Dockerfile
-│   └── package.json
+│   │   ├── server.js        # Starts HTTP and background cleanup
+│   │   ├── app.js           # Express middleware and route mounting
+│   │   ├── config/          # App settings and external clients
+│   │   ├── controllers/     # HTTP handlers
+│   │   ├── middleware/      # Auth, validation, upload, and error handling
+│   │   ├── routes/          # API endpoints and practical examples
+│   │   └── services/        # Payments, credits, generation, and cleanup
+│   ├── scripts/             # Template preview tools
+│   └── tests/               # Jest and Supertest
 ├── Frontend/
-│   ├── src/                 # React app (workspace, auth, payments, history)
-│   ├── public/
-│   └── package.json
-└── .github/workflows/       # CI (if configured)
+│   └── src/
+│       ├── api/             # Backend clients
+│       ├── components/     # Uploads, payments, forms, and previews
+│       ├── hooks/          # Report editor state
+│       └── pages/          # Auth and report-generation screens
+└── .github/workflows/       # Backend CI and deployment
 ```
 
 ---

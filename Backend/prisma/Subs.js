@@ -59,13 +59,10 @@ async function main() {
 
   // Clear: deactivate any old plans not present in this list anymore.
   // Deactivate (not delete) so existing Orders with a planId FK don't break.
-  const stale = await prisma.plan.updateMany({
+  await prisma.plan.updateMany({
     where: { id: { notIn: currentIds } },
     data: { isActive: false },
   });
-  if (stale.count > 0) {
-    console.log(`Deactivated ${stale.count} stale plan(s) not in current list`);
-  }
 
   // Publish: upsert current plans
   for (const plan of plans) {
@@ -74,14 +71,12 @@ async function main() {
       update: plan,
       create: plan,
     });
-    console.log(`Seeded plan: ${plan.id}`);
   }
 }
 
 main()
   .then(() => prisma.$disconnect())
-  .catch(async (err) => {
-    console.error(err);
+  .catch(async () => {
     await prisma.$disconnect();
     process.exit(1);
   });

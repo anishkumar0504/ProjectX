@@ -28,7 +28,7 @@ const getStats = async (req, res) => {
         status: "PAID",
       },
     });
-    
+
     const totalCredits = creditsAggregate._sum.credits || 0;
 
     // 🌟 Professional Marketing Formatter
@@ -36,10 +36,10 @@ const getStats = async (req, res) => {
     const formatWithPlus = (num) => {
       if (num === 0) return "0";
       if (num < 10) return `${num}+`; // Keep exact for single digits
-      
+
       const magnitude = Math.pow(10, Math.floor(Math.log10(num)));
       const rounded = Math.floor(num / magnitude) * magnitude;
-      
+
       return `${rounded}+`;
     };
 
@@ -63,7 +63,6 @@ const getStats = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("❌ Error fetching stats:", error);
     res.status(500).json({
       success: false,
       message: "Failed to fetch statistics",
