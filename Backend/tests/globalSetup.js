@@ -1,9 +1,9 @@
-const { execSync } = require("child_process");
+const { execFileSync } = require("node:child_process");
+const path = require("node:path");
+const url = require("./database-url");
 
 module.exports = async () => {
-  const url = "postgresql://postgres:postgres@localhost:5432/appdb?schema=public";
-
-  execSync("npx prisma db push --skip-generate --force-reset", {
+  execFileSync(process.execPath, [path.resolve(__dirname, "../node_modules/prisma/build/index.js"), "migrate", "deploy"], {
     stdio: "inherit",
     env: { ...process.env, DATABASE_URL: url, DIRECT_URL: url },
   });

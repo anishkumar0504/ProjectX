@@ -8,7 +8,6 @@ const routes = require("./routes");
 const { errorHandler } = require("./middleware/error.middleware");
 const config = require("./config");
 const { startOutputCleanup } = require("./services/output-cleanup.service");
-console.log("🔑 DEBUG - GEMINI KEY:", process.env.GEMINI_API_KEY ? `LOADED (Starts with: ${process.env.GEMINI_API_KEY.substring(0, 6)}...)` : "NOT FOUND (undefined)");
 
 const app = express();
 app.set('trust proxy', 1); // required on Render so req.ip is the real client IP, not Render's proxy
@@ -271,9 +270,6 @@ if (config.nodeEnv !== "test") app.use(morgan("dev"));
 const cleanupRoutes = require("./routes/cleanup.routes");
 app.use("/api", cleanupRoutes);
 
-// serve generated docx files
-app.use("/files", express.static(path.join(__dirname, "..", "uploads/outputs")));
-
 app.use("/api", routes);
 
 app.use(errorHandler);
@@ -281,6 +277,7 @@ app.use(errorHandler);
 if (config.nodeEnv !== "test") {
   app.listen(config.port, () => {
     startOutputCleanup();
+    require("./services/document.service").startReservationRecovery();
     console.log(`🚀 Server running on http://localhost:${config.port}`);
     console.log(`🔐 Auth middleware: ${config.authMiddlewareEnabled ? "ENABLED" : "DISABLED (testing mode)"}`);
   });

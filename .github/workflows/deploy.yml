@@ -55,28 +55,16 @@ jobs:
         working-directory: Backend
         run: npm ci
 
-      - name: Prepare test database
+      - name: Run backend tests against migrated PostgreSQL
         working-directory: Backend
         env:
           NODE_ENV: test
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/appdb?schema=public
-          DIRECT_URL: postgresql://postgres:postgres@localhost:5432/appdb?schema=public
-        run: npx prisma db push
-
-      - name: Run backend tests
-        working-directory: Backend
-        env:
-          NODE_ENV: test
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/appdb?schema=public
-          DIRECT_URL: postgresql://postgres:postgres@localhost:5432/appdb?schema=public
+          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/appdb?schema=public
           RAZORPAY_KEY_ID: rzp_test_ci_dummy
           RAZORPAY_KEY_SECRET: ci_dummy_secret
           RAZORPAY_WEBHOOK_SECRET: ci_dummy_webhook_secret
           GEMINI_API_KEY: ci_dummy_gemini_key
-        run: npm test -- --runInBand --forceExit
-
-
-
+        run: npm test
 
       - name: Configure AWS credentials using OIDC
         uses: aws-actions/configure-aws-credentials@v4

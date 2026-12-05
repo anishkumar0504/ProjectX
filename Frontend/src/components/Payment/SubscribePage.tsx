@@ -140,7 +140,10 @@ const SubscribePage: React.FC = () => {
             }
 
             const verifyData = await verifyRes.json();
-            if (verifyData.success) {
+            if (verifyData.pending) {
+              alert("Payment is awaiting confirmation. Credits will be added automatically once it clears.");
+              await fetchUser(token);
+            } else if (verifyData.success) {
               alert(
                 verifyData.alreadyProcessed
                   ? "Payment already processed — your credits are up to date."

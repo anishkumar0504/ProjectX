@@ -1,11 +1,3 @@
-process.env.NODE_ENV = "test";
-process.env.DATABASE_URL = "postgresql://postgres:postgres@localhost:5432/appdb?schema=public";
-process.env.DIRECT_URL = "postgresql://postgres:postgres@localhost:5432/appdb?schema=public";
-process.env.AUTH_MIDDLEWARE_ENABLED = "false";
-process.env.JWT_SECRET = "test-jest-secret-key-12345";
-
-
-
 jest.mock("../GeminiBuilder/api", () => {
   const fs = require("fs");
   const path = require("path");
@@ -821,5 +813,153 @@ describe("Edge cases", () => {
 
     // Express treats trailing slash as the list route or 404
     expect([200, 404]).toContain(res.status);
+  });
+});
+describe("Payment fulfillment", () => {
+  const crypto = require("node:crypto");
+  const razorpay = require("../src/config/Razorpay");
+
+  it("grants credits once when checkout verification races a captured webhook", async () => {
+    const owner = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    const plan = await prisma.plan.upsert({
+      where: { id: "regression-test-plan" },
+      update: {},
+      create: { id: "regression-test-plan", name: "Test plan", originalPrice: 100, price: 100, credits: 50 },
+    });
+    const order = await prisma.order.create({
+      data: {
+        userId,
+        planId: plan.id,
+        razorpayOrderId: "order_regression",
+        amount: 10_000,
+        credits: plan.credits,
+      },
+    });
+    const payment = {
+      id: "pay_regression",
+      order_id: order.razorpayOrderId,
+      status: "captured",
+      amount: order.amount,
+      currency: order.currency,
+    };
+
+    const checkout = {
+      razorpay_order_id: order.razorpayOrderId,
+      razorpay_payment_id: payment.id,
+      razorpay_signature: crypto.createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
+        .update(payment.order_id + "|" + payment.id).digest("hex"),
+    };
+
+    const postWebhook = (event, entity) => {
+      const raw = JSON.stringify({ event, payload: { payment: { entity } } });
+      return request(app).post("/api/payment/webhook")
+        .set("Content-Type", "application/json")
+        .set("x-razorpay-signature", crypto.createHmac("sha256", process.env.RAZORPAY_WEBHOOK_SECRET)
+          .update(raw).digest("hex"))
+        .send(raw);
+    };
+
+    const verify = () => request(app).post("/api/payment/verify")
+      .set("Authorization", "Bearer " + token).send(checkout);
+
+    const fetchPayment = jest.spyOn(razorpay.payments, "fetch")
+      .mockResolvedValue({ ...payment, status: "authorized" });
+    try {
+      await verify().expect(202, { pending: true });
+      await postWebhook("payment.captured", { ...payment, amount: 1 }).expect(400);
+      const beforeCapture = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+      expect(beforeCapture.credits).toBe(owner.credits);
+
+      // Hold the verification response after the handler has read the unpaid order.
+      let releaseCheckout;
+      let signalFetchStarted;
+      const fetchStarted = new Promise((resolve) => { signalFetchStarted = resolve; });
+      fetchPayment.mockImplementationOnce(() => new Promise((resolve) => {
+        releaseCheckout = () => resolve(payment);
+        signalFetchStarted();
+      }));
+      const verification = verify().then((response) => response);
+      await Promise.race([
+        fetchStarted,
+        verification.then((response) => {
+          throw new Error("Verification ended before fetching the payment: " + response.status);
+        }),
+      ]);
+
+      try {
+        await postWebhook("payment.captured", payment).expect(200);
+      } finally {
+        releaseCheckout();
+        await verification;
+      }
+      expect((await verification).body).toEqual({ success: true, alreadyProcessed: true });
+
+      await postWebhook("payment.captured", payment).expect(200);
+      await postWebhook("payment.failed", { ...payment, status: "failed" }).expect(200);
+      const refreshed = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+      expect(refreshed.credits).toBe(owner.credits + plan.credits);
+      const saved = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+      expect(saved.status).toBe("PAID");
+      expect(saved.razorpayPaymentId).toBe(payment.id);
+    } finally {
+      fetchPayment.mockRestore();
+    }
+  });
+});
+
+describe("Document reservations and downloads", () => {
+  const documents = require("../src/services/document.service");
+
+  it("returns the reservation when generation fails", async () => {
+    const user = await prisma.user.create({ data: { email: "refund-regression@example.com", credits: 10 } });
+    const gemini = require("../src/services/gemini.service");
+    gemini.generatePracticalContent.mockRejectedValueOnce(new Error("Provider unavailable"));
+
+    await expect(documents.generate({
+      userId: user.id,
+      body: { templateSlug: fixtures.TEMPLATE_SLUG, meta: fixtures.VALID_META },
+    })).rejects.toThrow("Provider unavailable");
+
+    const after = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+    expect(after.credits).toBe(10);
+    const doc = await prisma.document.findFirstOrThrow({ where: { userId: user.id } });
+    expect(doc.status).toBe("FAILED");
+    expect(doc.reservedCredits).toBe(0);
+  });
+
+  it("recovers an expired reservation once even when two sweeps run", async () => {
+    const user = await prisma.user.create({ data: { email: "expired-regression@example.com" } });
+    const template = await prisma.template.findUniqueOrThrow({ where: { slug: fixtures.TEMPLATE_SLUG } });
+    const expired = await prisma.document.create({
+      data: {
+        userId: user.id,
+        templateId: template.id,
+        status: "GENERATING",
+        reservedCredits: 10,
+        createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000),
+        meta: "{}",
+        sections: "[]",
+        imageLayout: "perStep",
+      },
+    });
+
+    await Promise.all([documents.recoverExpiredReservations(), documents.recoverExpiredReservations()]);
+    const saved = await prisma.document.findUniqueOrThrow({ where: { id: expired.id } });
+    expect(saved.status).toBe("FAILED");
+    expect(saved.reservedCredits).toBe(0);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).credits).toBe(10);
+  });
+
+  it("serves a generated document only through its owner-checked endpoint", async () => {
+    const file = await prisma.document.findUniqueOrThrow({ where: { id: documentId } });
+    const otherUser = await prisma.user.create({ data: { email: "download-regression@example.com" } });
+    const otherToken = require("../src/utils/jwt").sign({ userId: otherUser.id });
+    const downloadPath = "/api/documents/" + documentId + "/download";
+
+    expect(fs.existsSync(file.outputPath)).toBe(true);
+    await request(app).get("/files/" + path.basename(file.outputPath)).expect(404);
+    await request(app).get(downloadPath).expect(401);
+    await request(app).get(downloadPath).set("Authorization", "Bearer " + otherToken).expect(404);
+    await request(app).get(downloadPath).set("Authorization", "Bearer " + token).expect(200);
   });
 });

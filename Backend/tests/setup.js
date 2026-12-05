@@ -1,8 +1,11 @@
 // Force test environment BEFORE anything else loads
 process.env.NODE_ENV = "test";
 
-// FORCE the use of your 'appdb' database for tests
-process.env.DATABASE_URL = "postgresql://postgres:postgres@localhost:5432/appdb?schema=public";
+process.env.DATABASE_URL = require("./database-url");
+process.env.DIRECT_URL = process.env.DATABASE_URL;
+process.env.RAZORPAY_KEY_ID ||= "rzp_test_projectx";
+process.env.RAZORPAY_KEY_SECRET ||= "test-razorpay-key";
+process.env.RAZORPAY_WEBHOOK_SECRET ||= "test-razorpay-webhook-key";
 
 process.env.AUTH_MIDDLEWARE_ENABLED = "false";
 process.env.JWT_SECRET = "test-jest-secret-key-12345";

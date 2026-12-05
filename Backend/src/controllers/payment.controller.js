@@ -31,11 +31,9 @@ async function createOrder(req, res) {
 
 // POST /api/payment/verify (auth required)
 async function verifyPayment(req, res) {
-  console.log("[payment.verifyPayment] request body:", req.body);
   try {
     const result = await razorpayService.verifyAndCapturePayment(req.user.id, req.body);
-    console.log("[payment.verifyPayment] result:", result);
-    res.json(result);
+    res.status(result.pending ? 202 : 200).json(result);
   } catch (err) {
     if (err instanceof razorpayService.HttpError) {
       console.warn("[payment.verifyPayment] handled error:", err.statusCode, err.message);
@@ -61,6 +59,9 @@ async function webhook(req, res) {
 
     res.status(200).json({ received: true });
   } catch (err) {
+    if (err instanceof razorpayService.HttpError) {
+      return res.status(err.statusCode).json({ message: err.message });
+    }
     console.error("[payment.webhook]", err);
     res.status(500).json({ message: "Webhook processing failed" });
   }

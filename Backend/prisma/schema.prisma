@@ -109,6 +109,7 @@ model Document {
   screenshots String?
 
   status      String   @default("GENERATING")
+  reservedCredits Int @default(0)
   outputPath  String?
   error       String?
 
