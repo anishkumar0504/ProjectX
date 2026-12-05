@@ -9,6 +9,53 @@ const { ApiError } = require("../utils/apiError");
 
 // ✅ Matches the "10 credits = 1 file" rule from your pricing page
 const CREDIT_COST_PER_DOCUMENT = 10;
+const RESERVATION_MAX_AGE_MS = 60 * 60 * 1000;
+const RECOVERY_INTERVAL_MS = 5 * 60 * 1000;
+
+async function refundReservation(doc, message) {
+  await prisma.$transaction(async (tx) => {
+    const released = await tx.document.updateMany({
+      where: { id: doc.id, status: "GENERATING", reservedCredits: doc.reservedCredits },
+      data: { status: "FAILED", reservedCredits: 0, error: message },
+    });
+    if (released.count === 1) {
+      await tx.user.update({
+        where: { id: doc.userId },
+        data: { credits: { increment: doc.reservedCredits } },
+      });
+    }
+  });
+}
+
+exports.recoverExpiredReservations = async (now = new Date()) => {
+  const expired = await prisma.document.findMany({
+    where: {
+      status: "GENERATING",
+      reservedCredits: { gt: 0 },
+      createdAt: { lte: new Date(now.getTime() - RESERVATION_MAX_AGE_MS) },
+    },
+    select: { id: true, userId: true, reservedCredits: true },
+    orderBy: { createdAt: "asc" },
+    take: 100,
+  });
+  for (const doc of expired) {
+    await refundReservation(doc, "Generation timed out. Credits were returned.");
+  }
+};
+
+exports.startReservationRecovery = () => {
+  async function sweep() {
+    try {
+      await exports.recoverExpiredReservations();
+    } catch (err) {
+      console.error("Could not recover expired document reservations:", err.message);
+    } finally {
+      setTimeout(sweep, RECOVERY_INTERVAL_MS).unref();
+    }
+  }
+
+  void sweep();
+};
 
 exports.getOrCreateTestUser = async () => {
   let user = await prisma.user.findUnique({ where: { email: "test@local.dev" } });
@@ -52,17 +99,6 @@ exports.generate = async ({ userId, body, files }) => {
 
   const template = await templateService.getBySlug(templateSlug);
 
-  // 4. Atomic Credit Deduction (Declared ONLY ONCE)
-  const deduction = await prisma.user.updateMany({
-    where: { id: validUserId, credits: { gte: CREDIT_COST_PER_DOCUMENT } },
-    data: { credits: { decrement: CREDIT_COST_PER_DOCUMENT } },
-  });
-  
-  if (deduction.count === 0) {
-    throw new ApiError(402, `Insufficient credits. This action requires ${CREDIT_COST_PER_DOCUMENT} credits.`);
-  }
-  console.log(`💳 Deducted ${CREDIT_COST_PER_DOCUMENT} credits from user ${validUserId}`);
-
   // 5. Build finalMeta (Validation above guarantees these are safe to trim)
   const finalMeta = {
     studentName: parsedMeta.studentName.trim(),
@@ -88,19 +124,30 @@ exports.generate = async ({ userId, body, files }) => {
   }
   if (!parsedSections) parsedSections = template.defaultSections;
 
-  // 8. Create Document Record
-  const doc = await prisma.document.create({
-    data: {
-      userId: validUserId,
-      templateId: template.id,
-      meta: JSON.stringify(finalMeta),
-      sections: JSON.stringify(parsedSections),
-      imageLayout: imageLayout || "perStep",
-      status: "GENERATING",
-    },
-  });
-
+  let doc;
   try {
+    doc = await prisma.$transaction(async (tx) => {
+      const reservation = await tx.user.updateMany({
+        where: { id: validUserId, credits: { gte: CREDIT_COST_PER_DOCUMENT } },
+        data: { credits: { decrement: CREDIT_COST_PER_DOCUMENT } },
+      });
+      if (reservation.count === 0) {
+        throw new ApiError(402, `Insufficient credits. This action requires ${CREDIT_COST_PER_DOCUMENT} credits.`);
+      }
+
+      return tx.document.create({
+        data: {
+          userId: validUserId,
+          templateId: template.id,
+          meta: JSON.stringify(finalMeta),
+          sections: JSON.stringify(parsedSections),
+          imageLayout: imageLayout || "perStep",
+          status: "GENERATING",
+          reservedCredits: CREDIT_COST_PER_DOCUMENT,
+        },
+      });
+    });
+
     // 9. Prepare Gemini Payload
     let enabledKeys = [];
     let customSectionsForGemini = [];
@@ -165,51 +212,39 @@ exports.generate = async ({ userId, body, files }) => {
       // Non-fatal: If PDF fails, DOCX is still saved and usable
       console.warn("⚠️ PDF generation failed, but DOCX is ready:", pdfErr.message);
     }
-    // 12. Cleanup Temp Files
-    for (const f of filesArray) {
-      try {
-        fs.unlinkSync(f.path);
-        console.log(`🗑️ Cleaned up temp input: ${f.originalname}`);
-      } catch (cleanupErr) {
-        console.warn(`⚠️ Could not delete temp file: ${f.path}`);
-      }
-    }
-
-    // 13. Update Document Status to READY
-    const updated = await prisma.document.update({
-      where: { id: doc.id },
+    const completed = await prisma.document.updateMany({
+      where: { id: doc.id, status: "GENERATING", reservedCredits: doc.reservedCredits },
       data: {
         status: "READY",
+        reservedCredits: 0,
         content: JSON.stringify(content),
         screenshots: JSON.stringify(shotFiles.map((f, i) => ({ index: i, name: f.originalname }))),
-        outputPath: outputPath,
+        outputPath,
       },
     });
-
-    return { document: exports.serialize(updated) };
-
-  } catch (err) {
-    // 14. Error Handling & Refund Logic
-    for (const f of filesArray) {
-      try { fs.unlinkSync(f.path); } catch {}
+    if (completed.count === 0) {
+      throw new ApiError(409, "Document generation is no longer active");
     }
 
-    await prisma.document.update({
-      where: { id: doc.id },
-      data: { status: "FAILED", error: err.message },
-    }).catch(() => {});
-
-    // ✅ REFUND — generation failed, give the credits back
-    await prisma.user.update({
-      where: { id: validUserId },
-      data: { credits: { increment: CREDIT_COST_PER_DOCUMENT } },
-    }).catch((refundErr) => {
-      console.error("⚠️ CRITICAL: Failed to refund credits after generation failure:", refundErr);
-    });
-    console.log(`↩️ Refunded ${CREDIT_COST_PER_DOCUMENT} credits to user ${validUserId} after failure`);
-
-    console.error("❌ Document Generation Failed:", err);
+    const updated = await prisma.document.findUniqueOrThrow({ where: { id: doc.id } });
+    return { document: exports.serialize(updated) };
+  } catch (err) {
+    if (doc) {
+      await refundReservation(doc, err.message).catch((refundErr) => {
+        console.error("Could not refund document reservation:", refundErr.message);
+      });
+    }
     throw err;
+  } finally {
+    for (const file of filesArray) {
+      try {
+        await fs.promises.unlink(file.path);
+      } catch (err) {
+        if (err.code !== "ENOENT") {
+          console.warn("Could not clean up a temporary document upload:", err.code);
+        }
+      }
+    }
   }
 };
 
